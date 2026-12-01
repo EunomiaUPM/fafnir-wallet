@@ -31,8 +31,9 @@ use ymir::services::client::ClientTrait;
 use ymir::services::vault::{VaultService, VaultTrait};
 use ymir::types::http::HttpBody;
 use ymir::types::issuance::{
-    AuthServerMetadata, CredReqProof, CredentialRequest, DidPossession, GiveVC, IssuerMetadata,
-    IssuingToken, OidcGrantType, PreAuthorizedCodeGrant, TokenRequest, VcCredOffer,
+    AuthServerMetadata, CredReqProof, CredReqProofs, CredentialRequest, DidPossession, GiveVC,
+    IssuerMetadata, IssuingToken, NonceResponse, OidcGrantType, PreAuthorizedCodeGrant,
+    TokenRequest, VcCredOffer,
 };
 use ymir::types::jwt::JwtClaims;
 use ymir::types::keys::{PrivateKey, SigningCtx};
@@ -104,24 +105,32 @@ impl Oid4vciTrait for Oid4vciService {
 
         let token = self.request_token(&auth_meta, &pre_auth).await?;
 
-        let proof_jwt = self
-            .build_proof(&offer.credential_issuer, token.c_nonce.as_deref())
-            .await?;
-
+        // 1.0 issuers publish a Nonce Endpoint; the drafts gave the nonce with the token.
+        let one_zero = issuer_meta.nonce_endpoint.is_some();
         let mut plans = Vec::with_capacity(offer.credential_configuration_ids.len());
         for conf_id in &offer.credential_configuration_ids {
-            if !issuer_meta
-                .credential_configurations_supported
-                .contains_key(conf_id)
-            {
+            let Some(conf) = issuer_meta.credential_configurations_supported.get(conf_id) else {
                 continue;
-            }
+            };
+
+            // A proof only where the configuration asks for one (1.0 §8.2), each with its nonce.
+            let proof = match conf.proof_types_supported {
+                Some(_) => {
+                    let nonce = match &issuer_meta.nonce_endpoint {
+                        Some(endpoint) => Some(self.request_nonce(endpoint).await?),
+                        None => token.c_nonce.clone(),
+                    };
+                    Some(self.build_proof(&offer.credential_issuer, nonce.as_deref()).await?)
+                }
+                None => None,
+            };
 
             let plan = self
                 .request_credential(
                     &issuer_meta.credential_endpoint,
                     conf_id,
-                    &proof_jwt,
+                    proof,
+                    one_zero,
                     &token.access_token,
                 )
                 .await?;
@@ -233,37 +242,50 @@ impl Oid4vciService {
             identity.key_ref().fragment().to_string(),
         );
 
-        let c_nonce = c_nonce.ok_or_else(|| {
-            Errors::format(
-                BadFormat::Received,
-                "Token response missing c_nonce — required for proof JWT",
-                None,
-            )
-        })?;
-        let possession = JwtClaims::new(DidPossession {})
+        // Without a nonce the issuer does not ask for one (1.0 §12.2.4, no Nonce Endpoint).
+        let mut possession = JwtClaims::new(DidPossession {})
             .with_iss(identity.did().id())
             .with_aud(credential_issuer)
-            .with_iat(Utc::now())
-            .with_nonce(c_nonce);
+            .with_iat(Utc::now());
+        if let Some(c_nonce) = c_nonce {
+            possession = possession.with_nonce(c_nonce);
+        }
 
         let jwt = Signer::sign_enveloped(&sig_ctx, &possession)?;
         Ok(jwt.as_str().to_string())
+    }
+
+    /// A fresh `c_nonce` from the issuer's Nonce Endpoint (OID4VCI 1.0 §7).
+    async fn request_nonce(&self, endpoint: &str) -> Outcome<String> {
+        let endpoint = normalize_host(endpoint, self.is_docker);
+        let res = http_client()
+            .post(&endpoint, Some(json_headers()), HttpBody::None)
+            .await?;
+        let nonce: NonceResponse = parse_or_fail(res, &endpoint, "POST").await?;
+        Ok(nonce.c_nonce)
     }
 
     async fn request_credential(
         &self,
         credential_endpoint: &str,
         conf_id: &VcTypeConfig,
-        proof_jwt: &str,
+        proof: Option<String>,
+        one_zero: bool,
         access_token: &str,
     ) -> Outcome<vc::Plan> {
+        // 1.0 takes `proofs`; the drafts, `proof`.
+        let (proof, proofs) = match proof {
+            Some(jwt) if one_zero => {
+                (None, Some(CredReqProofs { jwt: Some(vec![jwt]), ..Default::default() }))
+            }
+            Some(jwt) => (Some(CredReqProof::Jwt { jwt }), None),
+            None => (None, None),
+        };
         let req = CredentialRequest {
             credential_configuration_id: Some(conf_id.clone()),
             credential_identifier: None,
-            proof: Some(CredReqProof::Jwt {
-                jwt: proof_jwt.to_string(),
-            }),
-            proofs: None,
+            proof,
+            proofs,
             credential_response_encryption: None,
         };
 

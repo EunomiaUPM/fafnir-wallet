@@ -48,14 +48,10 @@ pub async fn parse_or_fail<T: DeserializeOwned>(
     if res.status().is_success() {
         res.parse_json().await
     } else {
-        Err(Errors::petition(
-            url,
-            method,
-            Some(res.status()),
-            PetitionFailure::HttpStatus(res.status()),
-            "unexpected http status",
-            None,
-        ))
+        let status = res.status();
+        let body = res.parse_text().await.unwrap_or_default();
+        let reason = refusal_text(&body).unwrap_or_else(|| format!("unexpected http status {status}"));
+        Err(Errors::petition(url, method, Some(status), PetitionFailure::HttpStatus(status), reason, None))
     }
 }
 
