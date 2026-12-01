@@ -16,6 +16,15 @@
  */
 
 
+use ymir::data::entities::wallet::vc;
+
+/// The usable credentials that answer a credential query, and how many matched before the
+/// revoked or suspended ones were left out.
+pub struct Answers {
+    pub(crate) usable: Vec<vc::Model>,
+    pub(crate) matched: usize,
+}
+
 pub enum DidSearch {
     Id(String),
     Did(String),

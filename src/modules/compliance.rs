@@ -19,7 +19,6 @@ use async_trait::async_trait;
 use axum::http::HeaderMap;
 use axum::http::header::{ACCEPT, CONTENT_TYPE};
 use chrono::{Duration, Utc};
-use serde_json::Value;
 use tracing::info;
 use uuid::Uuid;
 use ymir::capabilities::{Signer, Verifier};
@@ -41,7 +40,7 @@ use ymir::utils::{ParseHeaderExt, ResponseExt, protocol_client};
 
 use crate::modules::{Oid4VcModule, VcManagerModule};
 use crate::services::oid4vp::presented_vcs;
-use crate::utils::normalize_host;
+use crate::utils::{failed_with, normalize_host, refusal_text};
 
 /// Gaia-X compliance by plain POST: one presentation with every credential, and the credential
 /// the service answers, stored (flow of the Loire compliance API and of Danube extensions).
@@ -89,12 +88,13 @@ pub trait ComplianceModule: Oid4VcModule + VcManagerModule + HasVault + Send + S
         // The service resolves DIDs and chains and checks shapes first: Loire takes ~20 s.
         let res = protocol_client()
             .post(&url, Some(headers), HttpBody::Raw(vp.as_str().to_string()))
-            .await?;
+            .await
+            .map_err(|e| failed_with(e, "Compliance refused"))?;
         let status = res.status();
         let body = res.parse_text().await?;
         if !status.is_success() {
             return Err(Errors::forbidden(
-                format!("Compliance refused: {}", refusal_reason(&body, status.as_u16())),
+                format!("Compliance refused: {}", refusal_text(&body).unwrap_or_else(|| format!("the service answered {status}"))),
                 None,
             ));
         }
@@ -108,18 +108,3 @@ pub trait ComplianceModule: Oid4VcModule + VcManagerModule + HasVault + Send + S
     }
 }
 
-/// What a compliance service says when it refuses, or its status. `details` first: ymir puts the
-/// reason there and a generic text in `message`; NestJS (Loire) puts it in `message`.
-fn refusal_reason(body: &str, status: u16) -> String {
-    serde_json::from_str::<Value>(body)
-        .ok()
-        .and_then(|body| {
-            ["details", "error_description", "message", "error"]
-                .into_iter()
-                .find_map(|key| match body.get(key)? {
-                    Value::String(text) => Some(text.clone()),
-                    other => Some(other.to_string()),
-                })
-        })
-        .unwrap_or_else(|| format!("the service answered {status}"))
-}

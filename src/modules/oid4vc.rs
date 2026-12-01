@@ -16,23 +16,24 @@
  */
 
 use ymir::types::verification::{PresentationRequest, Requested};
+use crate::services::oid4vp::selection::{answers, choice_of, chosen, default_choice, held, is_withdrawn, usable};
 use crate::services::{HasOid4Vci, HasOid4Vp, HasRepo};
+use crate::types::Answers;
 use async_trait::async_trait;
 use tracing::{info, warn};
 use chrono::Utc;
 use ymir::data::entities::wallet::vc;
-use ymir::errors::{BadFormat, Errors, Outcome};
+use ymir::errors::{Errors, Outcome};
 use ymir::types::dids::Did;
 use ymir::types::issuance::VcBody;
 use ymir::types::issuance::VcCredOffer;
-use ymir::capabilities::{VcStatusCheck, Verifier};
 use ymir::types::jwt::Jwt;
 use ymir::types::vcs::VcPayload;
 use ymir::types::vcs::VPDef;
 use ymir::types::vcs::{VcFormat, VcType};
-use ymir::types::verification::{CredentialQuery, DcqlQuery};
+use ymir::types::verification::DcqlQuery;
 use ymir::types::wallet::{
-    HeldCredential, KeyRef, PresentationChoice, PresentationPreview,
+    KeyRef, PresentationChoice, PresentationPreview,
 };
 use std::collections::HashMap;
 
@@ -228,232 +229,36 @@ pub trait Oid4VcModule: HasRepo + HasOid4Vp + HasOid4Vci + Send + Sync + 'static
         Ok(selected)
     }
 
-    /// The first of our DIDs among the selected credentials' subjects (numbers and labels have
-    /// their own `#cs` one), else the default DID; with its default key.
+    /// Our DID the selected credentials name, as subject or as issuer of their own (CD 4.0.0 PA1.1),
+    /// with its default key; the default DID when none does (numbers and labels are `#cs`). Two of
+    /// our DIDs cannot share one presentation.
     async fn vp_holder(&self, selected: &[(String, Vec<vc::Model>)]) -> Outcome<(Did, KeyRef)> {
-        let mut subjects: Vec<String> = Vec::new();
-        for (_, vcs) in selected {
-            subjects.extend(vcs.iter().map(|vc| vc.holder_did.clone()));
-        }
-        if subjects.is_empty() {
+        let vcs: Vec<&vc::Model> = selected.iter().flat_map(|(_, vcs)| vcs).collect();
+        if vcs.is_empty() {
             return Err(Errors::missing_resource("vc", "The request asks for no credential", None));
         }
-        for subject in &subjects {
-            let Ok(did) = Did::parse(subject) else { continue };
-            if let Ok(did_model) = self.repo().dids().get_by_did(did.id()).await {
-                return Ok((did, did_model.default_key));
+        let mut holder: Option<(Did, KeyRef)> = None;
+        for vc in vcs {
+            for candidate in [&vc.holder_did, &vc.issuer_did] {
+                let Ok(did) = Did::parse(candidate) else { continue };
+                let Ok(did_model) = self.repo().dids().get_by_did(did.id()).await else { continue };
+                match &holder {
+                    Some((chosen, _)) if chosen.id() != did.id() => {
+                        return Err(Errors::forbidden(
+                            format!("The credentials belong to two DIDs ({} and {}): one presentation has one holder", chosen.id(), did.id()),
+                            None,
+                        ));
+                    }
+                    Some(_) => {}
+                    None => holder = Some((did, did_model.default_key)),
+                }
+                break;
             }
+        }
+        if let Some(holder) = holder {
+            return Ok(holder);
         }
         let did_model = self.repo().dids().get_default().await?;
         Ok((Did::parse(&did_model.did)?, did_model.default_key))
-    }
-}
-
-/// The usable credentials that answer a credential query, and how many matched before the
-/// revoked or suspended ones were left out.
-pub struct Answers {
-    usable: Vec<vc::Model>,
-    matched: usize,
-}
-
-/// The wallet's own answer to `credential`: its newest usable credential, or all with `multiple`.
-fn pick(credential: &CredentialQuery, available: &HashMap<String, Answers>) -> Outcome<Vec<vc::Model>> {
-    let answers = available.get(&credential.id);
-    let usable = answers.map(|a| a.usable.as_slice()).unwrap_or_default();
-    if usable.is_empty() {
-        let what = format!("credential query '{}'", credential.id);
-        let reason = match answers.map_or(0, |a| a.matched) {
-            0 => format!("Missing vc that matches {what}"),
-            _ => format!("Every vc that matches {what} is revoked or suspended"),
-        };
-        return Err(Errors::missing_resource("vc", reason, None));
-    }
-    let take = if credential.multiple { usable.len() } else { 1 };
-    Ok(usable[..take].to_vec())
-}
-
-/// The wallet's own answer to `query` (see `vp_select_dcql`).
-fn default_choice(
-    query: &DcqlQuery,
-    available: &HashMap<String, Answers>,
-) -> Outcome<Vec<(String, Vec<vc::Model>)>> {
-    let Some(sets) = &query.credential_sets else {
-        return query
-            .credentials
-            .iter()
-            .map(|credential| Ok((credential.id.clone(), pick(credential, available)?)))
-            .collect();
-    };
-
-    let mut selected: Vec<(String, Vec<vc::Model>)> = Vec::new();
-    for set in sets {
-        let mut reasons = Vec::new();
-        let mut met = None;
-        for option in &set.options {
-            match answer_option(query, option, available) {
-                Ok(answers) => {
-                    met = Some(answers);
-                    break;
-                }
-                Err(e) => reasons.push(e.reason().to_string()),
-            }
-        }
-        match met {
-            Some(answers) => {
-                for (id, vcs) in answers {
-                    if !selected.iter().any(|(chosen, _)| *chosen == id) {
-                        selected.push((id, vcs));
-                    }
-                }
-            }
-            None if set.required => {
-                return Err(Errors::missing_resource(
-                    "vc",
-                    format!("No option of a required credential set is met: {}", reasons.join("; ")),
-                    None,
-                ));
-            }
-            None => {}
-        }
-    }
-    Ok(selected)
-}
-
-/// The wallet's own answer to every credential query of one `credential_sets` option.
-fn answer_option(
-    query: &DcqlQuery,
-    option: &[String],
-    available: &HashMap<String, Answers>,
-) -> Outcome<Vec<(String, Vec<vc::Model>)>> {
-    option
-        .iter()
-        .map(|id| {
-            let credential = query.query(id).ok_or_else(|| {
-                Errors::format(
-                    BadFormat::Received,
-                    format!("credential_sets names an unknown credential query '{id}'"),
-                    None,
-                )
-            })?;
-            Ok((id.clone(), pick(credential, available)?))
-        })
-        .collect()
-}
-
-/// The holder's `choice`, if it answers `query`: each credential usable for its query, one per
-/// query unless `multiple`, and every query answered or, with `credential_sets`, an option of
-/// each required set.
-fn chosen(
-    query: &DcqlQuery,
-    available: &HashMap<String, Answers>,
-    choice: &PresentationChoice,
-) -> Outcome<Vec<(String, Vec<vc::Model>)>> {
-    let refused = |reason: String| Errors::format(BadFormat::Received, reason, None);
-    let mut selected = Vec::new();
-    for (id, vc_ids) in choice {
-        let credential = query
-            .query(id)
-            .ok_or_else(|| refused(format!("The request has no credential query '{id}'")))?;
-        if vc_ids.is_empty() || (!credential.multiple && vc_ids.len() > 1) {
-            return Err(refused(format!("Credential query '{id}' takes one credential")));
-        }
-        let usable = available.get(id).map(|a| a.usable.as_slice()).unwrap_or_default();
-        let vcs = vc_ids
-            .iter()
-            .map(|vc_id| {
-                usable.iter().find(|vc| vc.id == *vc_id).cloned().ok_or_else(|| {
-                    refused(format!("vc {vc_id} does not answer credential query '{id}'"))
-                })
-            })
-            .collect::<Outcome<Vec<_>>>()?;
-        selected.push((id.clone(), vcs));
-    }
-
-    let answered = |id: &String| choice.contains_key(id);
-    match &query.credential_sets {
-        None => {
-            if let Some(left) = query.credentials.iter().find(|c| !answered(&c.id)) {
-                return Err(refused(format!("The choice leaves credential query '{}' unanswered", left.id)));
-            }
-        }
-        Some(sets) => {
-            if sets.iter().any(|set| set.required && !set.options.iter().any(|o| o.iter().all(answered))) {
-                return Err(refused("The choice meets no option of a required credential set".to_string()));
-            }
-        }
-    }
-    Ok(selected)
-}
-
-/// The credential ids of an answer, by credential query.
-fn choice_of(selected: &[(String, Vec<vc::Model>)]) -> PresentationChoice {
-    selected
-        .iter()
-        .map(|(id, vcs)| (id.clone(), vcs.iter().map(|vc| vc.id.clone()).collect()))
-        .collect()
-}
-
-fn held(vc: &vc::Model) -> HeldCredential {
-    HeldCredential {
-        id: vc.id.clone(),
-        types: document_types(vc),
-    }
-}
-
-/// The credentials of `matching`, in order, that the issuer has not revoked or suspended: the
-/// first, or all of them with `multiple`.
-async fn usable(matching: Vec<vc::Model>, multiple: bool, what: &str) -> Outcome<Vec<vc::Model>> {
-    let found = matching.len();
-    let mut chosen = Vec::new();
-    for vc in matching {
-        if is_withdrawn(&vc).await {
-            info!("Skipping vc {}: its issuer revoked or suspended it", vc.id);
-            continue;
-        }
-        chosen.push(vc);
-        if !multiple {
-            break;
-        }
-    }
-    if chosen.is_empty() {
-        let reason = match found {
-            0 => format!("Missing vc that matches {what}"),
-            _ => format!("Every vc that matches {what} is revoked or suspended"),
-        };
-        return Err(Errors::missing_resource("vc", reason, None));
-    }
-    Ok(chosen)
-}
-
-/// Whether the issuer has revoked or suspended `vc`. One whose status cannot be told counts as
-/// usable: the verifier has the last word.
-async fn is_withdrawn(vc: &vc::Model) -> bool {
-    let VcBody::Jwt(token) = &vc.vc_body else {
-        return false;
-    };
-    let Ok(jwt) = Jwt::<VcPayload>::parse(token) else {
-        return false;
-    };
-    match Verifier::verify_enveloped(jwt, None).await {
-        Ok(verified) => VcStatusCheck::is_withdrawn(&verified).await,
-        Err(_) => false,
-    }
-}
-
-/// Whether a stored credential answers a credential query: its format and, from the `type` of
-/// its document, one of the query's type sets (DCQL `meta.type_values`).
-fn answers(credential: &CredentialQuery, vc: &vc::Model) -> bool {
-    vc.vc_format == credential.format && credential.matches_types(&document_types(vc))
-}
-
-/// The `type` of a stored credential's document.
-fn document_types(vc: &vc::Model) -> Vec<String> {
-    match vc.parsed_document.get("type") {
-        Some(serde_json::Value::Array(types)) => types
-            .iter()
-            .filter_map(|t| t.as_str().map(str::to_string))
-            .collect(),
-        Some(serde_json::Value::String(t)) => vec![t.clone()],
-        _ => Vec::new(),
     }
 }

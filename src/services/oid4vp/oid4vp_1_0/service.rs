@@ -22,7 +22,7 @@ use async_trait::async_trait;
 use axum::http::HeaderMap;
 use axum::http::header::{ACCEPT, CONTENT_TYPE};
 use chrono::{Duration, Utc};
-use tracing::{debug, warn};
+use tracing::{debug, info, warn};
 use uuid::Uuid;
 use ymir::capabilities::{Signer, Verifier};
 use ymir::data::entities::wallet::vc;
@@ -47,7 +47,7 @@ use crate::services::oid4vp::{presented_vcs, Oid4vpTrait};
 use ymir::types::verification::{
     AuthorizationRequest, PresentationRequest, RequestReference, UNTRUSTED_REQUEST, VerifierProof,
 };
-use crate::utils::{normalize_host, rejection_reason};
+use crate::utils::{failed_with, normalize_host, rejection_reason};
 
 pub struct Oid4vpService {
     vault: Arc<VaultService>,
@@ -109,7 +109,8 @@ impl Oid4vpTrait for Oid4vpService {
         // The verifier may run its checks before answering (a Dispatcher calls its engine).
         let resp = protocol_client()
             .post(&response_uri, Some(form_headers()?), HttpBody::form(&form)?)
-            .await?;
+            .await
+            .map_err(|e| failed_with(e, "Verification failed"))?;
         if !resp.status().is_success() {
             let reason = rejection_reason(resp).await;
             return Err(Errors::forbidden(
@@ -119,7 +120,9 @@ impl Oid4vpTrait for Oid4vpService {
         }
 
         // §8.2: a JSON object, maybe with where to send the user next.
+        let status = resp.status();
         let body = resp.parse_text().await.unwrap_or_default();
+        info!("Verifier answered {status}: {body}");
         if body.trim().is_empty() {
             return Ok(None);
         }

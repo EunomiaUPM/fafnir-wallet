@@ -22,20 +22,13 @@ use axum::http::StatusCode;
 use axum::response::IntoResponse;
 use axum::routing::post;
 use axum::{Json, Router};
-use serde::Deserialize;
 use ymir::errors::AppResult;
 use ymir::types::issuance::VcCredOffer;
 // use ymir::types::vcs::VPDef;
 
 use crate::modules::Oid4VcModule;
 use ymir::types::verification::PresentationRequest;
-use ymir::types::wallet::{PresentRequest, PresentationPreview};
-
-/// Body de los endpoints que reciben una URI OIDC opaca.
-#[derive(Debug, Deserialize)]
-pub struct UriPayload {
-    pub uri: String,
-}
+use ymir::types::wallet::{OidcUri, PresentRequest, PresentationPreview};
 
 /// Endpoints atómicos OIDC del lado holder. El consumidor (p.ej. un
 /// `FafnirService` en ymir) los compone para implementar `WalletTrait`.
@@ -63,7 +56,7 @@ impl Oid4vcRouter {
 
     async fn process_oid4vci(
         State(core): State<Arc<dyn Oid4VcModule>>,
-        Json(payload): Json<UriPayload>,
+        Json(payload): Json<OidcUri>,
     ) -> AppResult<StatusCode> {
         core.process_oid4vci(&payload.uri).await?;
         Ok(StatusCode::OK)
@@ -71,7 +64,7 @@ impl Oid4vcRouter {
 
     async fn process_oid4vp(
         State(core): State<Arc<dyn Oid4VcModule>>,
-        Json(payload): Json<UriPayload>,
+        Json(payload): Json<OidcUri>,
     ) -> AppResult {
         let res = core.process_oid4vp(&payload.uri).await?;
         Ok(match res {
@@ -82,7 +75,7 @@ impl Oid4vcRouter {
 
     async fn vci_resolve_offer(
         State(core): State<Arc<dyn Oid4VcModule>>,
-        Json(payload): Json<UriPayload>,
+        Json(payload): Json<OidcUri>,
     ) -> AppResult<Json<VcCredOffer>> {
         Ok(Json(core.vci_resolve_offer(&payload.uri).await?))
     }
@@ -98,14 +91,14 @@ impl Oid4vcRouter {
     /// POST /vp/resolve_request  body: `{ "uri": "..." }`
     async fn vp_resolve_request(
         State(core): State<Arc<dyn Oid4VcModule>>,
-        Json(payload): Json<UriPayload>,
+        Json(payload): Json<OidcUri>,
     ) -> AppResult<Json<PresentationRequest>> {
         Ok(Json(core.vp_resolve_request(&payload.uri).await?))
     }
 
     async fn vp_refuse(
         State(core): State<Arc<dyn Oid4VcModule>>,
-        Json(payload): Json<UriPayload>,
+        Json(payload): Json<OidcUri>,
     ) -> AppResult<StatusCode> {
         core.vp_refuse(&payload.uri).await?;
         Ok(StatusCode::OK)
@@ -115,7 +108,7 @@ impl Oid4vcRouter {
     /// What the wallet holds for the request and what it presents by default.
     async fn vp_preview(
         State(core): State<Arc<dyn Oid4VcModule>>,
-        Json(payload): Json<UriPayload>,
+        Json(payload): Json<OidcUri>,
     ) -> AppResult<Json<PresentationPreview>> {
         Ok(Json(core.vp_preview(&payload.uri).await?))
     }

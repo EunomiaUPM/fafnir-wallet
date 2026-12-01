@@ -59,17 +59,44 @@ pub async fn parse_or_fail<T: DeserializeOwned>(
     }
 }
 
-/// Why a verifier rejected a presentation: its `error_description` (OpenID4VP) or `details`.
+/// Why a verifier rejected a presentation, or its status.
 pub async fn rejection_reason(res: Response) -> String {
     let status = res.status();
-    res.parse_text()
-        .await
-        .ok()
-        .and_then(|body| serde_json::from_str::<Value>(&body).ok())
-        .and_then(|body| {
-            ["error_description", "details"]
-                .into_iter()
-                .find_map(|key| body.get(key)?.as_str().map(str::to_string))
-        })
-        .unwrap_or_else(|| format!("the verifier answered {status}"))
+    let body = res.parse_text().await.unwrap_or_default();
+    refusal_text(&body).unwrap_or_else(|| format!("the verifier answered {status}"))
+}
+
+/// A 5xx that the client raised before we could read it, told like a 4xx refusal: what failed and
+/// the reason in its body.
+pub fn failed_with(error: Errors, what: &str) -> Errors {
+    match &error {
+        Errors::PetitionError { failure: PetitionFailure::HttpStatus(status), reason, .. } => {
+            let text = refusal_text(reason).unwrap_or_else(|| format!("the service answered {status}"));
+            Errors::forbidden(format!("{what}: {text} ({status})"), None)
+        }
+        _ => error,
+    }
+}
+
+/// The reason in a refusal body: the first of `details` (ymir), `error_description` (OpenID4VP),
+/// `message` (NestJS, Loire) or `error`, then each entry of `errors` (Loire's SHACL violations).
+pub fn refusal_text(body: &str) -> Option<String> {
+    let body = serde_json::from_str::<Value>(body).ok()?;
+    let summary = ["details", "error_description", "message", "error"]
+        .into_iter()
+        .find_map(|key| body.get(key).map(text_of));
+    let errors: Vec<String> = body.get("errors").and_then(Value::as_array).into_iter().flatten().map(text_of).collect();
+    match (summary, errors.is_empty()) {
+        (summary, true) => summary,
+        (Some(summary), false) => Some(format!("{summary}: {}", errors.join("; "))),
+        (None, false) => Some(errors.join("; ")),
+    }
+}
+
+/// A string as it is; an object by its `message`, else as JSON.
+fn text_of(value: &Value) -> String {
+    match value.get("message").unwrap_or(value) {
+        Value::String(text) => text.clone(),
+        other => other.to_string(),
+    }
 }

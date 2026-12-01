@@ -24,7 +24,7 @@ use axum::http::header::{ACCEPT, CONTENT_TYPE};
 use chrono::{Duration, Utc};
 use serde::Deserialize;
 use serde_json::Value;
-use tracing::{debug, warn};
+use tracing::{debug, info, warn};
 use uuid::Uuid;
 use ymir::capabilities::Signer;
 use ymir::data::entities::wallet::vc;
@@ -45,7 +45,7 @@ use ymir::types::wallet::KeyRef;
 use ymir::utils::{ParseHeaderExt, ResponseExt, http_client, json_headers, protocol_client};
 
 use crate::services::oid4vp::{Oid4vpTrait, presented_vcs};
-use crate::utils::{normalize_host, parse_or_fail, rejection_reason};
+use crate::utils::{failed_with, normalize_host, parse_or_fail, rejection_reason};
 use ymir::types::verification::{
     DefinitionSource, Draft20Request, PresentationRequest, Requested, VerifierProof,
 };
@@ -141,7 +141,8 @@ impl Oid4vpTrait for Oid4vpService {
         let response_uri = normalize_host(&request.response_uri, self.is_docker);
         let resp = protocol_client()
             .post(&response_uri, Some(form_headers()?), HttpBody::form(&form)?)
-            .await?;
+            .await
+            .map_err(|e| failed_with(e, "Verification failed"))?;
         if !resp.status().is_success() {
             let reason = rejection_reason(resp).await;
             return Err(Errors::forbidden(
@@ -149,7 +150,9 @@ impl Oid4vpTrait for Oid4vpService {
                 None,
             ));
         }
+        let status = resp.status();
         let body = resp.parse_text().await.unwrap_or_default();
+        info!("Verifier answered {status}: {body}");
         if body.trim().is_empty() {
             return Ok(None);
         }

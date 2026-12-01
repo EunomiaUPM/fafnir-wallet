@@ -21,6 +21,7 @@ pub mod oid4vp_1_0;
 pub mod oid4vp_draft20;
 mod oid4vp_trait;
 mod presented;
+pub(crate) mod selection;
 
 pub use oid4vp_trait::Oid4vpTrait;
 pub(crate) use presented::presented_vcs;
