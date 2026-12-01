@@ -19,14 +19,17 @@ use std::sync::Arc;
 
 use async_trait::async_trait;
 use axum::http::HeaderMap;
+use axum::http::StatusCode;
 use axum::http::header::{ACCEPT, AUTHORIZATION, CONTENT_TYPE};
 use chrono::Utc;
+use serde_json::Value;
 use tokio::sync::RwLock;
 use tracing::{debug, info};
 use url::Url;
 use ymir::capabilities::Signer;
 use ymir::data::entities::wallet::vc;
-use ymir::errors::{BadFormat, Errors, MissingAction, Outcome};
+use ymir::errors::CredentialErrorCode::InvalidNonce;
+use ymir::errors::{BadFormat, Errors, MissingAction, Outcome, PetitionFailure};
 use ymir::services::client::ClientTrait;
 use ymir::services::vault::{VaultService, VaultTrait};
 use ymir::types::http::HttpBody;
@@ -40,10 +43,12 @@ use ymir::types::keys::{PrivateKey, SigningCtx};
 use ymir::types::secrets::PemHelper;
 use ymir::types::vcs::VcTypeConfig;
 use ymir::types::wallet::Identity;
-use ymir::utils::{ParseHeaderExt, get_query_param, http_client, json_headers, protocol_client};
+use ymir::utils::{
+    ParseHeaderExt, ResponseExt, get_query_param, http_client, json_headers, protocol_client,
+};
 
 use crate::services::oid4vci::Oid4vciTrait;
-use crate::utils::{normalize_host, parse_or_fail};
+use crate::utils::{normalize_host, parse_or_fail, refusal_text};
 
 pub struct Oid4vciService {
     identity: Arc<RwLock<Option<Identity>>>,
@@ -113,27 +118,48 @@ impl Oid4vciTrait for Oid4vciService {
                 continue;
             };
 
-            // A proof only where the configuration asks for one (1.0 §8.2), each with its nonce.
-            let proof = match conf.proof_types_supported {
-                Some(_) => {
-                    let nonce = match &issuer_meta.nonce_endpoint {
-                        Some(endpoint) => Some(self.request_nonce(endpoint).await?),
-                        None => token.c_nonce.clone(),
-                    };
-                    Some(self.build_proof(&offer.credential_issuer, nonce.as_deref()).await?)
-                }
-                None => None,
-            };
+            let mut retried = false;
+            let plan = loop {
+                // A proof only where the configuration asks for one (1.0 §8.2), with its nonce.
+                let proof = match conf.proof_types_supported {
+                    Some(_) => {
+                        let nonce = match &issuer_meta.nonce_endpoint {
+                            Some(endpoint) => Some(self.request_nonce(endpoint).await?),
+                            None => token.c_nonce.clone(),
+                        };
+                        Some(self.build_proof(&offer.credential_issuer, nonce.as_deref()).await?)
+                    }
+                    None => None,
+                };
 
-            let plan = self
-                .request_credential(
-                    &issuer_meta.credential_endpoint,
-                    conf_id,
-                    proof,
-                    one_zero,
-                    &token.access_token,
-                )
-                .await?;
+                let answer = self
+                    .request_credential(
+                        &issuer_meta.credential_endpoint,
+                        conf_id,
+                        proof,
+                        one_zero,
+                        &token.access_token,
+                    )
+                    .await;
+                match answer {
+                    // A nonce refused (expired, or lost by the issuer) is asked for again, once.
+                    Err(Errors::CredentialRequestError { code: InvalidNonce, .. })
+                        if one_zero && !retried =>
+                    {
+                        retried = true;
+                    }
+                    // Told in the wallet's own error shape, not the issuer's.
+                    answer => {
+                        break answer.map_err(|e| match e {
+                            Errors::CredentialRequestError { reason, .. } => Errors::forbidden(
+                                format!("Issuer refused the credential: {reason}"),
+                                None,
+                            ),
+                            e => e,
+                        })?;
+                    }
+                }
+            };
             plans.push(plan);
         }
 
@@ -300,6 +326,25 @@ impl Oid4vciService {
             .post(&credential_endpoint, Some(headers), HttpBody::json(&req)?)
             .await?;
 
+        // The 1.0 refusal (§8.3.1.2) keeps its code, so a stale nonce can be retried.
+        let status = res.status();
+        if status == StatusCode::BAD_REQUEST {
+            let body = res.parse_text().await.unwrap_or_default();
+            let refusal: Value = serde_json::from_str(&body).unwrap_or_default();
+            let reason =
+                refusal_text(&body).unwrap_or_else(|| format!("the issuer answered {status}"));
+            return Err(match refusal["error"].as_str() {
+                Some("invalid_nonce") => Errors::credential_request(InvalidNonce, reason),
+                _ => Errors::petition(
+                    &credential_endpoint,
+                    "POST",
+                    Some(status),
+                    PetitionFailure::HttpStatus(status),
+                    reason,
+                    None,
+                ),
+            });
+        }
         let give_vc: GiveVC = parse_or_fail(res, &credential_endpoint, "POST").await?;
 
         let body = give_vc
