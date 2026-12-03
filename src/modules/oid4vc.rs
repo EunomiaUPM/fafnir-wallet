@@ -15,26 +15,24 @@
  * along with this program. If not, see <https://www.gnu.org/licenses/>.
  */
 
-use ymir::types::verification::{PresentationRequest, Requested};
+use ymir_oid4vc::verification::{PresentationRequest, Requested};
 use crate::services::oid4vp::selection::{answers, choice_of, chosen, default_choice, held, is_withdrawn, usable};
 use crate::services::{HasOid4Vci, HasOid4Vp, HasRepo};
 use crate::types::Answers;
 use async_trait::async_trait;
 use tracing::{info, warn};
 use chrono::Utc;
-use ymir::data::entities::wallet::vc;
-use ymir::errors::{Errors, Outcome};
-use ymir::types::dids::Did;
-use ymir::types::issuance::VcBody;
-use ymir::types::issuance::VcCredOffer;
-use ymir::types::jwt::Jwt;
-use ymir::types::vcs::VcPayload;
-use ymir::types::vcs::VPDef;
-use ymir::types::vcs::{VcFormat, VcType};
-use ymir::types::verification::DcqlQuery;
-use ymir::types::wallet::{
-    KeyRef, PresentationChoice, PresentationPreview,
-};
+use ymir_data::entities::wallet::vc;
+use ymir_core::errors::{Errors, Outcome};
+use ymir_crypto::dids::Did;
+use ymir_oid4vc::issuance::VcBody;
+use ymir_oid4vc::issuance::VcCredOffer;
+use ymir_crypto::jwt::Jwt;
+use ymir_vc::VcPayload;
+use ymir_oid4vc::verification::vp_def::VPDef;
+use ymir_vc::{VcFormat, VcType};
+use ymir_oid4vc::verification::DcqlQuery;
+use ymir_wallet_client::types::{KeyRef, PresentationChoice, PresentationPreview};
 use std::collections::HashMap;
 
 #[async_trait]
@@ -71,7 +69,7 @@ pub trait Oid4VcModule: HasRepo + HasOid4Vp + HasOid4Vci + Send + Sync + 'static
                 vc_body: plan.vc_body,
                 vc_type: doc
                     .specialized_type()
-                    .unwrap_or(VcType::Other("Unknown".to_string())),
+                    .unwrap_or(VcType::from_static("Unknown")),
                 vc_format,
                 holder_did: doc.holder_did().unwrap_or("Unknown").to_string(),
                 issuer_did: doc.issuer.id().to_string(),

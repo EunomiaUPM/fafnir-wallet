@@ -26,27 +26,27 @@ use serde::Deserialize;
 use serde_json::Value;
 use tracing::{debug, info, warn};
 use uuid::Uuid;
-use ymir::capabilities::Signer;
-use ymir::data::entities::wallet::vc;
-use ymir::errors::{Errors, Outcome};
-use ymir::services::client::ClientTrait;
-use ymir::services::vault::{VaultService, VaultTrait};
-use ymir::types::dids::Did;
-use ymir::types::http::HttpBody;
-// use ymir::types::issuance::VcBody;
-// use ymir::types::jwt::VPJwtClaims;
-use ymir::types::keys::{PrivateKey, SigningCtx};
-use ymir::types::secrets::PemHelper;
-use ymir::types::vps::VpJwtClaimsBuilder;
-// use ymir::types::vcs::{VPDef, W3cDataModelVersion};
-use ymir::types::vcs::VPDef;
-// use ymir::types::vps::VpDocument;
-use ymir::types::wallet::KeyRef;
-use ymir::utils::{ParseHeaderExt, ResponseExt, http_client, json_headers, protocol_client};
+use ymir_crypto::capabilities::Signer;
+use ymir_data::entities::wallet::vc;
+use ymir_core::errors::{Errors, Outcome};
+use ymir_core::client::ClientTrait;
+use ymir_vault::{VaultService, VaultTrait};
+use ymir_crypto::dids::Did;
+use ymir_core::types::http::HttpBody;
+// use ymir_oid4vc::issuance::VcBody;
+// use ymir_crypto::jwt::VPJwtClaims;
+use ymir_crypto::keys::{PrivateKey, SigningCtx};
+use ymir_crypto::PemHelper;
+use ymir_vc::vps::VpJwtClaimsBuilder;
+// use ymir_vc::{VPDef, W3cDataModelVersion};
+use ymir_oid4vc::verification::vp_def::VPDef;
+// use ymir_vc::vps::VpDocument;
+use ymir_wallet_client::types::KeyRef;
+use ymir_core::utils::{ParseHeaderExt, ResponseExt, http_client, json_headers, protocol_client};
 
 use crate::services::oid4vp::{Oid4vpTrait, presented_vcs};
 use crate::utils::{failed_with, normalize_host, parse_or_fail, rejection_reason};
-use ymir::types::verification::{
+use ymir_oid4vc::verification::{
     DefinitionSource, Draft20Request, PresentationRequest, Requested, VerifierProof,
 };
 

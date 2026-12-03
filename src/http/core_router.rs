@@ -25,7 +25,7 @@ use tower_http::cors::CorsLayer;
 use tower_http::trace::{DefaultOnResponse, TraceLayer};
 use tracing::{Level, error, info};
 use uuid::Uuid;
-use ymir::http::HealthRouter;
+use ymir_http::HealthRouter;
 use crate::core::CoreWallet;
 use crate::http::{ComplianceRouter, DidRouter, KeyRouter, Oid4vcRouter, VcsRouter};
 use crate::modules::{

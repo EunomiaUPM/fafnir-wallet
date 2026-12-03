@@ -19,10 +19,10 @@ use serde::{Deserialize, Serialize};
 
 use std::path::PathBuf;
 use tracing::debug;
-use ymir::config::traits::{DatabaseConfigTrait, HostsConfigTrait};
-use ymir::config::types::{CommonHostsConfig, DatabaseConfig};
-use ymir::errors::{Errors, Outcome};
-use ymir::utils::read;
+use ymir_config::traits::{DatabaseConfigTrait, HostsConfigTrait};
+use ymir_config::types::{CommonHostsConfig, DatabaseConfig};
+use ymir_core::errors::{Errors, Outcome};
+use ymir_core::utils::read;
 
 #[derive(Deserialize, Serialize, Clone, Debug)]
 pub struct CoreWalletConfig {

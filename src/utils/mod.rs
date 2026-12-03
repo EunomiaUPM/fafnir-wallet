@@ -18,8 +18,8 @@ use reqwest::Response;
 use serde::de::DeserializeOwned;
 use serde_json::Value;
 use url::Url;
-use ymir::errors::{Errors, Outcome, PetitionFailure};
-use ymir::utils::ResponseExt;
+use ymir_core::errors::{Errors, Outcome, PetitionFailure};
+use ymir_core::utils::ResponseExt;
 
 /// Swaps the URL's host when it is exactly a loopback (in Docker) or `host.docker.internal`
 /// (outside), so names like `provider.localhost` stay as they are.

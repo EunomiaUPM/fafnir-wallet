@@ -19,7 +19,7 @@ use fafnir_wallet::setup::cmd::WalletCommands;
 use tracing::info;
 use tracing_subscriber::EnvFilter;
 use tracing_subscriber::filter::LevelFilter;
-use ymir::errors::{Errors, Outcome};
+use ymir_core::errors::{Errors, Outcome};
 
 const INFO: &str = r"
 ----------

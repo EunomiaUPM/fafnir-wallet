@@ -18,12 +18,12 @@
 use crate::services::HasRepo;
 use async_trait::async_trait;
 use chrono::Utc;
-use ymir::data::entities::wallet::vc;
-use ymir::errors::Outcome;
-use ymir::types::issuance::VcBody;
-use ymir::types::jwt::Jwt;
-use ymir::types::vcs::VcPayload;
-use ymir::types::vcs::{VcFormat, VcType};
+use ymir_data::entities::wallet::vc;
+use ymir_core::errors::Outcome;
+use ymir_oid4vc::issuance::VcBody;
+use ymir_crypto::jwt::Jwt;
+use ymir_vc::VcPayload;
+use ymir_vc::{VcFormat, VcType};
 
 #[async_trait]
 pub trait VcManagerModule: HasRepo + Send + Sync + 'static {
@@ -54,7 +54,7 @@ pub trait VcManagerModule: HasRepo + Send + Sync + 'static {
             vc_body: plan.vc_body,
             vc_type: doc
                 .specialized_type()
-                .unwrap_or(VcType::Other("Unknown".to_string())),
+                .unwrap_or(VcType::from_static("Unknown")),
             vc_format,
             holder_did: doc.holder_did().unwrap_or("Unknown").to_string(),
             issuer_did: doc.issuer.id().to_string(),

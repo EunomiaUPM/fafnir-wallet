@@ -18,8 +18,8 @@
 use super::RepoTrait;
 use sea_orm::DatabaseConnection;
 use std::sync::Arc;
-use ymir::services::repo::postgres::wallet::{DidPostgresRepo, KeyPostgresRepo, VcPostgresRepo};
-use ymir::services::repo::traits::wallet::{DidRepoTrait, KeyRepoTrait, VcRepoTrait};
+use ymir_data::repo::postgres::wallet::{DidPostgresRepo, KeyPostgresRepo, VcPostgresRepo};
+use ymir_data::repo::traits::wallet::{DidRepoTrait, KeyRepoTrait, VcRepoTrait};
 
 pub struct WalletRepo {
     keys: Arc<dyn KeyRepoTrait>,

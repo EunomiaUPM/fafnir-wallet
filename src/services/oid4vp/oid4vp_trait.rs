@@ -16,12 +16,12 @@
  */
 
 use async_trait::async_trait;
-use ymir::data::entities::wallet::vc;
-use ymir::errors::Outcome;
-use ymir::types::dids::Did;
-use ymir::types::wallet::KeyRef;
+use ymir_data::entities::wallet::vc;
+use ymir_core::errors::Outcome;
+use ymir_crypto::dids::Did;
+use ymir_wallet_client::types::KeyRef;
 
-use ymir::types::verification::PresentationRequest;
+use ymir_oid4vc::verification::PresentationRequest;
 
 /// One OpenID4VP version on the wallet's side; the wallet picks the one that [`handles`] a URI.
 ///

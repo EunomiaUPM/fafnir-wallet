@@ -21,9 +21,9 @@ use axum::extract::State;
 use axum::http::StatusCode;
 use axum::routing::post;
 use axum::{Json, Router};
-use ymir::data::entities::wallet::vc;
-use ymir::errors::AppResult;
-use ymir::types::wallet::ComplianceRequest;
+use ymir_data::entities::wallet::vc;
+use ymir_core::errors::AppResult;
+use ymir_gaiax::ComplianceRequest;
 
 use crate::modules::ComplianceModule;
 

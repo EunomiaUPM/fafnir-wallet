@@ -18,11 +18,11 @@
 use crate::services::HasRepo;
 use async_trait::async_trait;
 use chrono::Utc;
-use ymir::data::entities::wallet::key;
-use ymir::errors::Outcome;
-use ymir::services::HasVault;
-use ymir::services::vault::VaultTrait;
-use ymir::types::secrets::PemHelper;
+use ymir_data::entities::wallet::key;
+use ymir_core::errors::Outcome;
+use ymir_vault::HasVault;
+use ymir_vault::VaultTrait;
+use ymir_crypto::PemHelper;
 
 #[async_trait]
 pub trait KeyManagerModule: HasVault + HasRepo + Send + Sync + 'static {

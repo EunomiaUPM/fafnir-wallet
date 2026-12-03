@@ -16,9 +16,9 @@
  */
 
 use async_trait::async_trait;
-use ymir::data::entities::wallet::vc;
-use ymir::errors::Outcome;
-use ymir::types::issuance::VcCredOffer;
+use ymir_data::entities::wallet::vc;
+use ymir_core::errors::Outcome;
+use ymir_oid4vc::issuance::VcCredOffer;
 
 #[async_trait]
 pub trait Oid4vciTrait: Send + Sync + 'static {

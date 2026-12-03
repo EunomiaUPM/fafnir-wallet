@@ -17,7 +17,7 @@
 
 use std::sync::Arc;
 
-use ymir::services::repo::traits::wallet::{DidRepoTrait, KeyRepoTrait, VcRepoTrait};
+use ymir_data::repo::traits::wallet::{DidRepoTrait, KeyRepoTrait, VcRepoTrait};
 
 pub trait RepoTrait: Send + Sync + 'static {
     fn dids(&self) -> Arc<dyn DidRepoTrait>;

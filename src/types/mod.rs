@@ -16,7 +16,7 @@
  */
 
 
-use ymir::data::entities::wallet::vc;
+use ymir_data::entities::wallet::vc;
 
 /// The usable credentials that answer a credential query, and how many matched before the
 /// revoked or suspended ones were left out.
