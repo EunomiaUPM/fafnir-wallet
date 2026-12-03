@@ -25,10 +25,11 @@ use crate::services::oid4vp::Oid4vpTrait;
 use crate::services::repo::RepoTrait;
 use crate::services::{HasOid4Vci, HasOid4Vp, HasRepo};
 use std::sync::Arc;
-use ymir::errors::{BadFormat, Errors, Outcome};
-use ymir::services::identity::{IdentityManager, IdentityTrait};
-use ymir::services::vault::VaultService;
-use ymir::services::{HasIdentity, HasVault};
+use ymir_core::errors::{BadFormat, Errors, Outcome};
+use ymir_wallet_client::identity::{IdentityManager, IdentityTrait};
+use ymir_vault::VaultService;
+use ymir_wallet_client::HasIdentity;
+use ymir_vault::HasVault;
 
 pub struct CoreWallet {
     identity: Arc<IdentityManager>,

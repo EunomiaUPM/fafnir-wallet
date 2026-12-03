@@ -21,14 +21,15 @@
 use crate::types::Answers;
 use std::collections::HashMap;
 use tracing::info;
-use ymir::capabilities::{VcStatusCheck, Verifier};
-use ymir::data::entities::wallet::vc;
-use ymir::errors::{BadFormat, Errors, Outcome};
-use ymir::types::issuance::VcBody;
-use ymir::types::jwt::Jwt;
-use ymir::types::vcs::VcPayload;
-use ymir::types::verification::{CredentialQuery, DcqlQuery};
-use ymir::types::wallet::{HeldCredential, PresentationChoice};
+use ymir_vc::VcStatusCheck;
+use ymir_crypto::capabilities::Verifier;
+use ymir_data::entities::wallet::vc;
+use ymir_core::errors::{BadFormat, Errors, Outcome};
+use ymir_oid4vc::issuance::VcBody;
+use ymir_crypto::jwt::Jwt;
+use ymir_vc::VcPayload;
+use ymir_oid4vc::verification::{CredentialQuery, DcqlQuery};
+use ymir_wallet_client::types::{HeldCredential, PresentationChoice};
 
 /// The wallet's own answer to `credential`: its newest usable credential, or all with `multiple`.
 fn pick(credential: &CredentialQuery, available: &HashMap<String, Answers>) -> Outcome<Vec<vc::Model>> {

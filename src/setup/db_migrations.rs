@@ -17,7 +17,7 @@
 
 use sea_orm::DatabaseConnection;
 use sea_orm_migration::{MigrationTrait, MigratorTrait};
-use ymir::errors::{Errors, Outcome};
+use ymir_core::errors::{Errors, Outcome};
 use sea_orm::sea_query::{Alias, DynIden, IntoIden};
 
 use crate::data::Migrator;

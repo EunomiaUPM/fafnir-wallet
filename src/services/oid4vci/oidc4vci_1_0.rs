@@ -26,24 +26,24 @@ use serde_json::Value;
 use tokio::sync::RwLock;
 use tracing::{debug, info};
 use url::Url;
-use ymir::capabilities::Signer;
-use ymir::data::entities::wallet::vc;
-use ymir::errors::CredentialErrorCode::InvalidNonce;
-use ymir::errors::{BadFormat, Errors, MissingAction, Outcome, PetitionFailure};
-use ymir::services::client::ClientTrait;
-use ymir::services::vault::{VaultService, VaultTrait};
-use ymir::types::http::HttpBody;
-use ymir::types::issuance::{
+use ymir_crypto::capabilities::Signer;
+use ymir_data::entities::wallet::vc;
+use ymir_core::errors::CredentialErrorCode::InvalidNonce;
+use ymir_core::errors::{BadFormat, Errors, MissingAction, Outcome, PetitionFailure};
+use ymir_core::client::ClientTrait;
+use ymir_vault::{VaultService, VaultTrait};
+use ymir_core::types::http::HttpBody;
+use ymir_oid4vc::issuance::{
     AuthServerMetadata, CredReqProof, CredReqProofs, CredentialRequest, DidPossession, GiveVC,
     IssuerMetadata, IssuingToken, NonceResponse, OidcGrantType, PreAuthorizedCodeGrant,
     TokenRequest, VcCredOffer,
 };
-use ymir::types::jwt::JwtClaims;
-use ymir::types::keys::{PrivateKey, SigningCtx};
-use ymir::types::secrets::PemHelper;
-use ymir::types::vcs::VcTypeConfig;
-use ymir::types::wallet::Identity;
-use ymir::utils::{
+use ymir_crypto::jwt::JwtClaims;
+use ymir_crypto::keys::{PrivateKey, SigningCtx};
+use ymir_crypto::PemHelper;
+use ymir_vc::VcTypeConfig;
+use ymir_wallet_client::types::Identity;
+use ymir_core::utils::{
     ParseHeaderExt, ResponseExt, get_query_param, http_client, json_headers, protocol_client,
 };
 

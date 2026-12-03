@@ -18,14 +18,15 @@
 use crate::services::HasRepo;
 use crate::types::DidSearch;
 use async_trait::async_trait;
-use ymir::data::entities::wallet::{did, key};
-use ymir::errors::{BadFormat, Errors, Outcome};
-use ymir::services::vault::VaultTrait;
-use ymir::services::{HasIdentity, HasVault};
-use ymir::types::dids::{DidBuilder, DidDocument, DidType};
-use ymir::types::keys::{Certificate, PrivateKey};
-use ymir::types::secrets::PemHelper;
-use ymir::types::wallet::KeyRef;
+use ymir_data::entities::wallet::{did, key};
+use ymir_core::errors::{BadFormat, Errors, Outcome};
+use ymir_vault::VaultTrait;
+use ymir_wallet_client::HasIdentity;
+use ymir_vault::HasVault;
+use ymir_crypto::dids::{DidBuilder, DidDocument, DidType};
+use ymir_crypto::keys::{Certificate, PrivateKey};
+use ymir_crypto::PemHelper;
+use ymir_wallet_client::types::KeyRef;
 
 #[async_trait]
 pub trait DidManagerModule: HasIdentity + HasVault + HasRepo + Send + Sync + 'static {

@@ -24,27 +24,25 @@ use axum::http::header::{ACCEPT, CONTENT_TYPE};
 use chrono::{Duration, Utc};
 use tracing::{debug, info, warn};
 use uuid::Uuid;
-use ymir::capabilities::{Signer, Verifier};
-use ymir::data::entities::wallet::vc;
-use ymir::errors::{ErrorReason, Errors, Outcome};
-use ymir::services::client::ClientTrait;
-use ymir::services::vault::{VaultService, VaultTrait};
-use ymir::types::dids::Did;
-use ymir::types::http::HttpBody;
-use ymir::types::jwt::{Jwt, JwtHeaderTrait};
-use ymir::types::jwt::JwtClaims;
-use ymir::types::vps::{VpJwtClaimsBuilder, VpPayload};
-use ymir::types::keys::{PrivateKey, SigningCtx};
-use ymir::types::secrets::PemHelper;
-use ymir::types::verification::request_object::{
-    REQUEST_OBJECT_MEDIA_TYPE, SELF_ISSUED_AUDIENCE,
-};
-use ymir::types::verification::{DirectPostResponse, RequestObjectPayload};
-use ymir::types::wallet::KeyRef;
-use ymir::utils::{ParseHeaderExt, ResponseExt, http_client, protocol_client};
+use ymir_crypto::capabilities::{Signer, Verifier};
+use ymir_data::entities::wallet::vc;
+use ymir_core::errors::{ErrorReason, Errors, Outcome};
+use ymir_core::client::ClientTrait;
+use ymir_vault::{VaultService, VaultTrait};
+use ymir_crypto::dids::Did;
+use ymir_core::types::http::HttpBody;
+use ymir_crypto::jwt::{Jwt, JwtHeaderTrait};
+use ymir_crypto::jwt::JwtClaims;
+use ymir_vc::vps::{VpJwtClaimsBuilder, VpPayload};
+use ymir_crypto::keys::{PrivateKey, SigningCtx};
+use ymir_crypto::PemHelper;
+use ymir_oid4vc::verification::request_object::{REQUEST_OBJECT_MEDIA_TYPE, SELF_ISSUED_AUDIENCE};
+use ymir_oid4vc::verification::{DirectPostResponse, RequestObjectPayload};
+use ymir_wallet_client::types::KeyRef;
+use ymir_core::utils::{ParseHeaderExt, ResponseExt, http_client, protocol_client};
 
 use crate::services::oid4vp::{presented_vcs, Oid4vpTrait};
-use ymir::types::verification::{
+use ymir_oid4vc::verification::{
     AuthorizationRequest, PresentationRequest, RequestReference, UNTRUSTED_REQUEST, VerifierProof,
 };
 use crate::utils::{failed_with, normalize_host, rejection_reason};

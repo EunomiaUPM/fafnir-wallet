@@ -25,11 +25,11 @@ use std::collections::HashMap;
 use std::path::PathBuf;
 use std::sync::Arc;
 use tracing::debug;
-use ymir::errors::Outcome;
-use ymir::services::vault::fake_vault::FakeVaultService;
-use ymir::services::vault::vault_rs::RealVaultService;
-use ymir::services::vault::{VaultService, VaultTrait};
-use ymir::utils::{expect_from_env, read_json};
+use ymir_core::errors::Outcome;
+use ymir_vault::fake_vault::FakeVaultService;
+use ymir_vault::vault_rs::RealVaultService;
+use ymir_vault::{VaultService, VaultTrait};
+use ymir_core::utils::{expect_from_env, read_json};
 
 #[derive(Parser, Debug)]
 #[command(name = "Fafnir Wallet")]

@@ -26,11 +26,11 @@ use crate::services::repo::{RepoTrait, WalletRepo};
 use axum::{Router, serve};
 use tokio::net::TcpListener;
 use tracing::info;
-use ymir::config::traits::HostsConfigTrait;
-use ymir::config::types::HostType;
-use ymir::errors::{Errors, Outcome};
-use ymir::services::identity::{IdentityManager, IdentityTrait};
-use ymir::services::vault::{VaultService, VaultTrait};
+use ymir_config::traits::HostsConfigTrait;
+use ymir_config::types::HostType;
+use ymir_core::errors::{Errors, Outcome};
+use ymir_wallet_client::identity::{IdentityManager, IdentityTrait};
+use ymir_vault::{VaultService, VaultTrait};
 
 pub struct FafnirWallet;
 

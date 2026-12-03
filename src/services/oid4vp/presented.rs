@@ -15,10 +15,10 @@
  * along with this program. If not, see <https://www.gnu.org/licenses/>.
  */
 
-use ymir::data::entities::wallet::vc;
-use ymir::errors::{BadFormat, Errors, Outcome};
-use ymir::types::issuance::VcBody;
-use ymir::types::vcs::W3cDataModelVersion;
+use ymir_data::entities::wallet::vc;
+use ymir_core::errors::{BadFormat, Errors, Outcome};
+use ymir_oid4vc::issuance::VcBody;
+use ymir_vc::W3cDataModelVersion;
 
 /// The JWTs of `vcs` and the data model version they share, which their presentation follows.
 pub(crate) fn presented_vcs(vcs: &[vc::Model]) -> Outcome<(Vec<String>, W3cDataModelVersion)> {

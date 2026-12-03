@@ -23,9 +23,9 @@ use axum::extract::{Path, State};
 use axum::http::StatusCode;
 use axum::routing::{get, post};
 use axum::{Json, Router};
-use ymir::data::entities::wallet::vc;
-use ymir::errors::AppResult;
-use ymir::utils::extract_payload;
+use ymir_data::entities::wallet::vc;
+use ymir_core::errors::AppResult;
+use ymir_http::extract::extract_payload;
 
 pub struct VcsRouter {
     core: Arc<dyn VcManagerModule>,

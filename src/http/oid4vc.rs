@@ -22,13 +22,13 @@ use axum::http::StatusCode;
 use axum::response::IntoResponse;
 use axum::routing::post;
 use axum::{Json, Router};
-use ymir::errors::AppResult;
-use ymir::types::issuance::VcCredOffer;
-// use ymir::types::vcs::VPDef;
+use ymir_core::errors::AppResult;
+use ymir_oid4vc::issuance::VcCredOffer;
+// use ymir_oid4vc::verification::vp_def::VPDef;
 
 use crate::modules::Oid4VcModule;
-use ymir::types::verification::PresentationRequest;
-use ymir::types::wallet::{OidcUri, PresentRequest, PresentationPreview};
+use ymir_oid4vc::verification::PresentationRequest;
+use ymir_wallet_client::types::{OidcUri, PresentRequest, PresentationPreview};
 
 /// Endpoints atómicos OIDC del lado holder. El consumidor (p.ej. un
 /// `FafnirService` en ymir) los compone para implementar `WalletTrait`.

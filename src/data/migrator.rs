@@ -16,7 +16,7 @@
  */
 
 use sea_orm_migration::{MigrationTrait, MigratorTrait};
-use ymir::data::migrations::wallet::get_wallet_migrations;
+use ymir_data::migrations::wallet::get_wallet_migrations;
 
 pub struct Migrator;
 #[async_trait::async_trait]
