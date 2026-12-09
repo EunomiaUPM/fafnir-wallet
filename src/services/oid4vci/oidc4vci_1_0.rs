@@ -75,15 +75,14 @@ impl Oid4vciService {
 impl Oid4vciTrait for Oid4vciService {
     async fn resolve_offer(&self, uri: &str) -> Outcome<VcCredOffer> {
         let parsed = Url::parse(uri)
-            .map_err(|e| Errors::parse(format!("Invalid offer URI: {uri}"), Some(Box::new(e))))?;
+            .map_err(|e| Errors::parse(format!("Invalid offer URI: {uri}")).with_source(e))?;
 
         if let Ok(json) = get_query_param(&parsed, "credential_offer") {
             debug!("OID4VCI: offer by value");
             return serde_json::from_str(&json).map_err(|e| {
                 Errors::parse(
                     "credential_offer payload is not valid JSON",
-                    Some(Box::new(e)),
-                )
+                ).with_source(e)
             });
         }
 
@@ -97,7 +96,6 @@ impl Oid4vciTrait for Oid4vciService {
         Err(Errors::format(
             BadFormat::Received,
             "URI lacks both credential_offer and credential_offer_uri",
-            None,
         ))
     }
 
@@ -157,7 +155,6 @@ impl Oid4vciTrait for Oid4vciService {
                         break answer.map_err(|e| match e.downcast::<CredentialError>() {
                             Some(c) => Errors::forbidden(
                                 format!("Issuer refused the credential: {}", c.reason),
-                                None,
                             ),
                             None => e,
                         })?;
@@ -178,19 +175,17 @@ impl Oid4vciService {
             return Err(Errors::format(
                 BadFormat::Received,
                 "credential offer has no credential_configuration_ids",
-                None,
             ));
         }
 
         let grants = offer
             .grants
             .as_ref()
-            .ok_or_else(|| Errors::not_impl("An empty grant is not supported", None))?;
+            .ok_or_else(|| Errors::not_impl("An empty grant is not supported"))?;
 
         grants.pre_authorized_code.clone().ok_or_else(|| {
             Errors::not_impl(
                 "Missing pre-authorized_code grant — only this grant type is supported",
-                None,
             )
         })
     }
@@ -259,7 +254,6 @@ impl Oid4vciService {
             Errors::missing_action(
                 MissingAction::Did,
                 "There is not a default did stored",
-                None,
             )
         })?;
 
@@ -342,11 +336,9 @@ impl Oid4vciService {
                 _ => Errors::petition(
                     &credential_endpoint,
                     "POST",
-                    Some(status),
                     PetitionFailure::HttpStatus(status),
                     reason,
-                    None,
-                ),
+                ).with_http_code(status),
             });
         }
         let give_vc: GiveVC = parse_or_fail(res, &credential_endpoint, "POST").await?;
@@ -358,7 +350,6 @@ impl Oid4vciService {
                 Errors::format(
                     BadFormat::Received,
                     "Issuer returned no credentials in response",
-                    None,
                 )
             })?;
 

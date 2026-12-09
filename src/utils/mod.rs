@@ -51,7 +51,7 @@ pub async fn parse_or_fail<T: DeserializeOwned>(
         let status = res.status();
         let body = res.parse_text().await.unwrap_or_default();
         let reason = refusal_text(&body).unwrap_or_else(|| format!("unexpected http status {status}"));
-        Err(Errors::petition(url, method, Some(status), PetitionFailure::HttpStatus(status), reason, None))
+        Err(Errors::petition(url, method, PetitionFailure::HttpStatus(status), reason).with_http_code(status))
     }
 }
 
@@ -68,7 +68,7 @@ pub fn failed_with(error: Errors, what: &str) -> Errors {
     match &error {
         Errors::PetitionError { failure: PetitionFailure::HttpStatus(status), reason, .. } => {
             let text = refusal_text(reason).unwrap_or_else(|| format!("the service answered {status}"));
-            Errors::forbidden(format!("{what}: {text} ({status})"), None)
+            Errors::forbidden(format!("{what}: {text} ({status})"))
         }
         _ => error,
     }

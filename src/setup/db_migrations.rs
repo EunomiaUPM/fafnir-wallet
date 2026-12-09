@@ -37,6 +37,6 @@ impl WalletMigration {
     pub async fn run(db_connection: &DatabaseConnection) -> Outcome<()> {
         Self::up(db_connection, None)
             .await
-            .map_err(|e| Errors::db("Error migrating data", Some(Box::new(e))))
+            .map_err(|e| Errors::db("Error migrating data").with_source(e))
     }
 }

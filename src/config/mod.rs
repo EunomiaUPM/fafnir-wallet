@@ -39,7 +39,7 @@ impl CoreWalletConfig {
 
         let data = read(path)?;
         serde_norway::from_str(&data)
-            .map_err(|e| Errors::parse("Unable to parse config file", Some(Box::new(e))))
+            .map_err(|e| Errors::parse("Unable to parse config file").with_source(e))
     }
 }
 

@@ -41,7 +41,7 @@ fn pick(credential: &CredentialQuery, available: &HashMap<String, Answers>) -> O
             0 => format!("Missing vc that matches {what}"),
             _ => format!("Every vc that matches {what} is revoked or suspended"),
         };
-        return Err(Errors::missing_resource("vc", reason, None));
+        return Err(Errors::missing_resource("vc", reason));
     }
     let take = if credential.multiple { usable.len() } else { 1 };
     Ok(usable[..take].to_vec())
@@ -85,7 +85,6 @@ pub(crate) fn default_choice(
                 return Err(Errors::missing_resource(
                     "vc",
                     format!("No option of a required credential set is met: {}", reasons.join("; ")),
-                    None,
                 ));
             }
             None => {}
@@ -107,7 +106,6 @@ fn answer_option(
                 Errors::format(
                     BadFormat::Received,
                     format!("credential_sets names an unknown credential query '{id}'"),
-                    None,
                 )
             })?;
             Ok((id.clone(), pick(credential, available)?))
@@ -123,7 +121,7 @@ pub(crate) fn chosen(
     available: &HashMap<String, Answers>,
     choice: &PresentationChoice,
 ) -> Outcome<Vec<(String, Vec<vc::Model>)>> {
-    let refused = |reason: String| Errors::format(BadFormat::Received, reason, None);
+    let refused = |reason: String| Errors::format(BadFormat::Received, reason);
     let mut selected = Vec::new();
     for (id, vc_ids) in choice {
         let credential = query
@@ -195,7 +193,7 @@ pub(crate) async fn usable(matching: Vec<vc::Model>, multiple: bool, what: &str)
             0 => format!("Missing vc that matches {what}"),
             _ => format!("Every vc that matches {what} is revoked or suspended"),
         };
-        return Err(Errors::missing_resource("vc", reason, None));
+        return Err(Errors::missing_resource("vc", reason));
     }
     Ok(chosen)
 }

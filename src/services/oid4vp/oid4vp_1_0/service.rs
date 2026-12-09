@@ -113,7 +113,6 @@ impl Oid4vpTrait for Oid4vpService {
             let reason = rejection_reason(resp).await;
             return Err(Errors::forbidden(
                 format!("Verification failed: {reason}"),
-                None,
             ));
         }
 
@@ -183,7 +182,6 @@ impl Oid4vpService {
         if !resp.status().is_success() {
             return Err(Errors::forbidden(
                 format!("The verifier did not serve its Request Object: {}", resp.status()),
-                None,
             ));
         }
         let content_type = resp

@@ -101,7 +101,6 @@ impl Oid4vpTrait for Oid4vpService {
         let Requested::Definition(vpd) = &request.requested else {
             return Err(Errors::not_impl(
                 "A draft 20 presentation answers a Presentation Definition",
-                None,
             ));
         };
 
@@ -147,7 +146,6 @@ impl Oid4vpTrait for Oid4vpService {
             let reason = rejection_reason(resp).await;
             return Err(Errors::forbidden(
                 format!("Verification failed: {reason}"),
-                None,
             ));
         }
         let status = resp.status();

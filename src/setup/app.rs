@@ -84,10 +84,10 @@ impl FafnirWallet {
 
         let listener = TcpListener::bind(format!("0.0.0.0:{}", port))
             .await
-            .map_err(|e| Errors::crazy("Error with tcp listener", Some(Box::new(e))))?;
+            .map_err(|e| Errors::crazy("Error with tcp listener").with_source(e))?;
 
         serve(listener, router)
             .await
-            .map_err(|e| Errors::crazy("Error while running basic server", Some(Box::new(e))))
+            .map_err(|e| Errors::crazy("Error while running basic server").with_source(e))
     }
 }

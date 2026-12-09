@@ -76,7 +76,7 @@ pub trait ComplianceModule: Oid4VcModule + VcManagerModule + HasVault + Send + S
             .unwrap_or_else(|| format!("urn:uuid:{}", Uuid::new_v4()));
         let target = normalize_host(&request.url, self.is_docker());
         let mut url = url::Url::parse(&target).map_err(|e| {
-            Errors::format(BadFormat::Received, "Invalid compliance service URL", Some(Box::new(e)))
+            Errors::format(BadFormat::Received, "Invalid compliance service URL").with_source(e)
         })?;
         url.query_pairs_mut().append_pair("vcid", &vcid);
         let url = url.to_string();
@@ -95,7 +95,6 @@ pub trait ComplianceModule: Oid4VcModule + VcManagerModule + HasVault + Send + S
         if !status.is_success() {
             return Err(Errors::forbidden(
                 format!("Compliance refused: {}", refusal_text(&body).unwrap_or_else(|| format!("the service answered {status}"))),
-                None,
             ));
         }
 

@@ -39,7 +39,6 @@ pub trait DidManagerModule: HasIdentity + HasVault + HasRepo + Send + Sync + 'st
             return Err(Errors::format(
                 BadFormat::Received,
                 "Missing keys to associate did",
-                None,
             ));
         }
 
@@ -59,7 +58,6 @@ pub trait DidManagerModule: HasIdentity + HasVault + HasRepo + Send + Sync + 'st
                     Errors::format(
                         BadFormat::Received,
                         "did:jwk requires a key reference",
-                        None,
                     )
                 })?;
                 let helper: PemHelper = self.vault().read(None, &first.id).await?;
@@ -137,7 +135,6 @@ pub trait DidManagerModule: HasIdentity + HasVault + HasRepo + Send + Sync + 'st
                 return Err(Errors::format(
                     BadFormat::Received,
                     "Unable to add a new key to a did:jwk, just create a new one",
-                    None,
                 ));
             }
             DidType::Web => {}
@@ -162,7 +159,6 @@ pub trait DidManagerModule: HasIdentity + HasVault + HasRepo + Send + Sync + 'st
                 return Err(Errors::format(
                     BadFormat::Received,
                     "Unable to delete a key to a did:jwk, just delete it completely",
-                    None,
                 ));
             }
             DidType::Web => {}
@@ -174,7 +170,6 @@ pub trait DidManagerModule: HasIdentity + HasVault + HasRepo + Send + Sync + 'st
             return Err(Errors::format(
                 BadFormat::Received,
                 "Cannot delete a key from a did that only has 1",
-                None,
             ));
         };
 
@@ -193,7 +188,6 @@ pub trait DidManagerModule: HasIdentity + HasVault + HasRepo + Send + Sync + 'st
             Errors::format(
                 BadFormat::Received,
                 "Did does not contain the key to delete",
-                None,
             )
         })?;
 
@@ -224,7 +218,6 @@ pub trait DidManagerModule: HasIdentity + HasVault + HasRepo + Send + Sync + 'st
                 Errors::format(
                     BadFormat::Received,
                     "Missing key inside did, associate it first to the did",
-                    None,
                 )
             })?;
 

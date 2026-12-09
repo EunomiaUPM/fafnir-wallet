@@ -102,7 +102,7 @@ pub trait Oid4VcModule: HasRepo + HasOid4Vp + HasOid4Vci + Send + Sync + 'static
     async fn vp_preview(&self, uri: &str) -> Outcome<PresentationPreview> {
         let request = self.oid4vp(uri)?.resolve_request(uri).await?;
         let Requested::Dcql(query) = &request.requested else {
-            return Err(Errors::not_impl("Only an OpenID4VP 1.0 request has a preview", None));
+            return Err(Errors::not_impl("Only an OpenID4VP 1.0 request has a preview"));
         };
         let available = self.vp_available(query).await?;
         let (default, missing) = match default_choice(query, &available) {
@@ -152,7 +152,7 @@ pub trait Oid4VcModule: HasRepo + HasOid4Vp + HasOid4Vci + Send + Sync + 'static
         choice: &PresentationChoice,
     ) -> Outcome<(Vec<(String, Vec<vc::Model>)>, Did, KeyRef)> {
         let Requested::Dcql(query) = requested else {
-            return Err(Errors::not_impl("Only an OpenID4VP 1.0 request can be chosen for", None));
+            return Err(Errors::not_impl("Only an OpenID4VP 1.0 request can be chosen for"));
         };
         let selected = chosen(query, &self.vp_available(query).await?, choice)?;
         let (did, key_ref) = self.vp_holder(&selected).await?;
@@ -233,7 +233,7 @@ pub trait Oid4VcModule: HasRepo + HasOid4Vp + HasOid4Vci + Send + Sync + 'static
     async fn vp_holder(&self, selected: &[(String, Vec<vc::Model>)]) -> Outcome<(Did, KeyRef)> {
         let vcs: Vec<&vc::Model> = selected.iter().flat_map(|(_, vcs)| vcs).collect();
         if vcs.is_empty() {
-            return Err(Errors::missing_resource("vc", "The request asks for no credential", None));
+            return Err(Errors::missing_resource("vc", "The request asks for no credential"));
         }
         let mut holder: Option<(Did, KeyRef)> = None;
         for vc in vcs {
@@ -244,7 +244,6 @@ pub trait Oid4VcModule: HasRepo + HasOid4Vp + HasOid4Vci + Send + Sync + 'static
                     Some((chosen, _)) if chosen.id() != did.id() => {
                         return Err(Errors::forbidden(
                             format!("The credentials belong to two DIDs ({} and {}): one presentation has one holder", chosen.id(), did.id()),
-                            None,
                         ));
                     }
                     Some(_) => {}

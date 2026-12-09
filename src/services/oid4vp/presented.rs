@@ -28,21 +28,18 @@ pub(crate) fn presented_vcs(vcs: &[vc::Model]) -> Outcome<(Vec<String>, W3cDataM
         let VcBody::Jwt(jwt) = &vc.vc_body else {
             return Err(Errors::not_impl(
                 "Embedding a raw JSON VC in a JWT VP is not supported in the base impl",
-                None,
             ));
         };
         let this = W3cDataModelVersion::from_document(&vc.parsed_document).ok_or_else(|| {
             Errors::format(
                 BadFormat::Received,
                 format!("VC '{}' has no known data model @context", vc.id),
-                None,
             )
         })?;
         match version {
             Some(v) if v != this => {
                 return Err(Errors::not_impl(
                     "Credentials of different data model versions cannot share a presentation",
-                    None,
                 ));
             }
             _ => version = Some(this),

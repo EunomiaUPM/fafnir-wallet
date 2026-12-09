@@ -86,7 +86,6 @@ impl HasOid4Vp for CoreWallet {
                 Errors::format(
                     BadFormat::Received,
                     "No supported OpenID4VP version handles this request",
-                    None,
                 )
             })
     }
