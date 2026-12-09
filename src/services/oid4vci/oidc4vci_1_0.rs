@@ -28,8 +28,9 @@ use tracing::{debug, info};
 use url::Url;
 use ymir_crypto::capabilities::Signer;
 use ymir_data::entities::wallet::vc;
-use ymir_core::errors::CredentialErrorCode::InvalidNonce;
 use ymir_core::errors::{BadFormat, Errors, MissingAction, Outcome, PetitionFailure};
+use ymir_oid4vc::errors::CredentialErrorCode::InvalidNonce;
+use ymir_oid4vc::errors::{CredentialError, CredentialErrors};
 use ymir_core::client::ClientTrait;
 use ymir_vault::{VaultService, VaultTrait};
 use ymir_core::types::http::HttpBody;
@@ -143,19 +144,22 @@ impl Oid4vciTrait for Oid4vciService {
                     .await;
                 match answer {
                     // A nonce refused (expired, or lost by the issuer) is asked for again, once.
-                    Err(Errors::CredentialRequestError { code: InvalidNonce, .. })
-                        if one_zero && !retried =>
+                    Err(e)
+                        if one_zero
+                            && !retried
+                            && e.downcast::<CredentialError>()
+                                .is_some_and(|c| c.code == InvalidNonce) =>
                     {
                         retried = true;
                     }
                     // Told in the wallet's own error shape, not the issuer's.
                     answer => {
-                        break answer.map_err(|e| match e {
-                            Errors::CredentialRequestError { reason, .. } => Errors::forbidden(
-                                format!("Issuer refused the credential: {reason}"),
+                        break answer.map_err(|e| match e.downcast::<CredentialError>() {
+                            Some(c) => Errors::forbidden(
+                                format!("Issuer refused the credential: {}", c.reason),
                                 None,
                             ),
-                            e => e,
+                            None => e,
                         })?;
                     }
                 }
