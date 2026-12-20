@@ -123,7 +123,14 @@ pub trait DidModule: HasIdentity + HasKeys + HasRepo + Send + Sync + 'static {
             }
             DidType::Web => {}
         }
-        let frag = did_model.keys.len().to_string();
+        self.repo().keys().get_by_id(&key_id).await?;
+        if did_model.keys.iter().any(|key| key.internal() == key_id) {
+            return Err(Errors::format(
+                BadFormat::Received,
+                "The DID already has this key",
+            ));
+        }
+        let frag = next_fragment(&did_model.keys);
 
         let pkey = self.keys().private_key(&key_id).await?;
         did_model.did_document.add_key(&pkey, Some(&frag));
@@ -131,7 +138,7 @@ pub trait DidModule: HasIdentity + HasKeys + HasRepo + Send + Sync + 'static {
         let key_ref = KeyRef::new(&key_id, frag);
         did_model.keys.push(key_ref);
 
-        self.repo().dids().update(did_model).await
+        self.update(did_model).await
     }
 
     async fn delete_key(&self, id: &str, key_id: String) -> Outcome<did::Model> {
@@ -180,13 +187,7 @@ pub trait DidModule: HasIdentity + HasKeys + HasRepo + Send + Sync + 'static {
             did_model.default_key = did_model.keys.first().unwrap().clone();
         }
 
-        let did_model = self.repo().dids().update(did_model).await?;
-
-        if did_model.r#default {
-            self.identity().set(Some(did_model.identity()?));
-        }
-
-        Ok(did_model)
+        self.update(did_model).await
     }
 
     async fn set_default_key(&self, id: &str, key: String) -> Outcome<did::Model> {
@@ -206,13 +207,7 @@ pub trait DidModule: HasIdentity + HasKeys + HasRepo + Send + Sync + 'static {
 
         did_model.default_key = selected_key;
 
-        let did_model = self.repo().dids().update(did_model).await?;
-
-        if did_model.r#default {
-            self.identity().set(Some(did_model.identity()?));
-        }
-
-        Ok(did_model)
+        self.update(did_model).await
     }
 
     async fn get_by_id(&self, id: &str) -> Outcome<did::Model> {
@@ -224,17 +219,23 @@ pub trait DidModule: HasIdentity + HasKeys + HasRepo + Send + Sync + 'static {
         self.repo().dids().delete(id).await?;
 
         if target.default {
-            let models = self.repo().dids().get_all(None, None).await?;
-
-            if models.is_empty() {
-                self.identity().set(None);
-            } else {
-                let first_model = models.first().unwrap();
-                let promoted_model = self.repo().dids().set_default_id(&first_model.id).await?;
-                self.identity().set(Some(promoted_model.identity()?));
+            match self.repo().dids().get_all(None, None).await?.first() {
+                Some(next) => {
+                    self.set_default(&next.id).await?;
+                }
+                None => self.identity().set(None),
             }
         }
         Ok(())
+    }
+
+    /// Writes `model`; if it is the default DID, the identity is taken from it again.
+    async fn update(&self, model: did::Model) -> Outcome<did::Model> {
+        let model = self.repo().dids().update(model).await?;
+        if model.r#default {
+            self.identity().set(Some(model.identity()?));
+        }
+        Ok(model)
     }
 }
 
@@ -251,4 +252,13 @@ fn match_keys_to_fragments(did_type: DidType, keys: Vec<key::Model>) -> Vec<(key
             .map(|(i, k)| (k, format!("key-{i}")))
             .collect(),
     }
+}
+
+/// The fragment of one more key: after the highest of `keys`, so none is repeated.
+fn next_fragment(keys: &[KeyRef]) -> String {
+    let highest = keys
+        .iter()
+        .filter_map(|key| key.fragment().strip_prefix("key-")?.parse::<usize>().ok())
+        .max();
+    format!("key-{}", highest.map_or(0, |n| n + 1))
 }

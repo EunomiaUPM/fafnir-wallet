@@ -86,6 +86,20 @@ impl Oid4vciTrait for Oid4vciService {
         let pre_auth = self.extract_pre_auth_grant(offer)?;
 
         let issuer_meta = self.resolve_issuer(offer).await?;
+        // Checked before the token: asking for it spends the code of the offer.
+        let published = &issuer_meta.credential_configurations_supported;
+        let configs = offer
+            .credential_configuration_ids
+            .iter()
+            .map(|id| {
+                published.get_key_value(id).ok_or_else(|| {
+                    Errors::format(
+                        BadFormat::Received,
+                        format!("The issuer offers '{id}' but does not publish it"),
+                    )
+                })
+            })
+            .collect::<Outcome<Vec<_>>>()?;
         let auth_meta = self
             .resolve_auth(&issuer_meta, pre_auth.authorization_server.clone())
             .await?;
@@ -93,11 +107,7 @@ impl Oid4vciTrait for Oid4vciService {
         let token = self.request_token(&auth_meta, &pre_auth).await?;
 
         let mut plans = Vec::with_capacity(offer.credential_configuration_ids.len());
-        for conf_id in &offer.credential_configuration_ids {
-            let Some(conf) = issuer_meta.credential_configurations_supported.get(conf_id) else {
-                continue;
-            };
-
+        for (conf_id, conf) in configs {
             let mut retried = false;
             let plan = loop {
                 // A proof only where the configuration asks for one (1.0 §8.2), with its nonce.

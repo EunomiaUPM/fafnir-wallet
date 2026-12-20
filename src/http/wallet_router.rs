@@ -18,7 +18,6 @@
 use std::sync::Arc;
 
 use axum::Router;
-use tower_http::cors::CorsLayer;
 
 use crate::core::CoreWallet;
 use crate::http::{ComplianceRouter, DidRouter, KeyRouter, Oid4vciRouter, Oid4vpRouter, VcRouter};
@@ -40,6 +39,5 @@ impl WalletRouter {
             .merge(Oid4vciRouter::new(self.core.clone()).router())
             .merge(Oid4vpRouter::new(self.core.clone()).router())
             .merge(ComplianceRouter::new(self.core.clone()).router())
-            .layer(CorsLayer::permissive())
     }
 }

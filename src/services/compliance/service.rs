@@ -24,11 +24,10 @@ use uuid::Uuid;
 use ymir_client::{ClientTrait, HttpBody, ResponseExt, protocol_client};
 use ymir_core::errors::{BadFormat, Errors, Outcome};
 use ymir_core::utils::ParseHeaderExt;
-use ymir_crypto::capabilities::{Signer, Verifier};
-use ymir_crypto::jwt::{Jwt, JwtCheck};
+use ymir_crypto::capabilities::Signer;
 use ymir_gaiax::ComplianceRequest;
 use ymir_vc::entities::vc;
-use ymir_vc::vcs::{EncodedVc, VcPayload};
+use ymir_vc::vcs::EncodedVc;
 use ymir_vc::vps::VpJwtClaimsBuilder;
 
 use crate::selection::{Presented, Selection};
@@ -99,8 +98,6 @@ impl ComplianceTrait for ComplianceService {
         }
 
         let body = res.parse_text().await?;
-        let issued = Jwt::<VcPayload>::parse(body.trim())?;
-        Verifier::verify_enveloped(issued, JwtCheck::did(None)).await?;
         Ok(vc::Plan {
             vc_body: EncodedVc::Jwt(body.trim().to_string()),
         })

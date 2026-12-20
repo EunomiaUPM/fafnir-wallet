@@ -19,7 +19,7 @@ use std::sync::Arc;
 
 use axum::Router;
 use ymir_core::config::address::AddressConfigTrait;
-use ymir_core::errors::Outcome;
+use ymir_core::errors::{OrNoneExt, Outcome};
 use ymir_core::types::Live;
 use ymir_module_loader::{AgentModuleTrait, RootContext};
 
@@ -42,10 +42,8 @@ impl WalletModule {
     /// Builds the wallet, with its default DID as the identity when it has one.
     pub async fn compose(config: &CoreWalletConfig, root: &RootContext) -> Outcome<Self> {
         let repo: Arc<dyn RepoTrait> = Arc::new(WalletRepo::new(root.db.clone()));
-        let identity = Live::new(match repo.dids().get_default().await {
-            Ok(model) => Some(model.identity()?),
-            Err(_) => None,
-        });
+        let default = repo.dids().get_default().await.or_none()?;
+        let identity = Live::new(default.map(|did| did.identity()).transpose()?);
 
         let keys = WalletKeys::new(root.vault.clone());
         let oid4vci = Oid4vciService::new(identity.clone(), keys.clone());

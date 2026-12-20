@@ -10,7 +10,6 @@ path = "src/main.rs"
 [dependencies]
 axum = "0.8.8"
 tokio = { version = "1.35.0", features = ["full"] }
-tower-http = { version = "0.6", features = ["cors"] }
 serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"
 sea-orm = { version = "1.1.1", features = ["sqlx-postgres", "sqlx-sqlite", "runtime-tokio", "macros", "with-json"] }
@@ -24,16 +23,16 @@ uuid = { version = "1.23.1", features = ["v4"] }
 # Every ymir crate at the same revision, each with the features this crate uses. The stored models
 # are in the type crates (`entities`): DIDs and keys in crypto, credentials in vc; data has their
 # repositories and migrations.
-ymir-core = { git = "https://github.com/EunomiaUPM/ymir.git", rev = "6892f11d280ecd5da7d6a04e325a1c45e5444f91", features = ["axum", "loader"] }
-ymir-client = { git = "https://github.com/EunomiaUPM/ymir.git", rev = "6892f11d280ecd5da7d6a04e325a1c45e5444f91" }
-ymir-crypto = { git = "https://github.com/EunomiaUPM/ymir.git", rev = "6892f11d280ecd5da7d6a04e325a1c45e5444f91", features = ["client", "entities", "sea-orm"] }
-ymir-vc = { git = "https://github.com/EunomiaUPM/ymir.git", rev = "6892f11d280ecd5da7d6a04e325a1c45e5444f91", features = ["client", "entities", "sea-orm"] }
-ymir-oid4vc = { git = "https://github.com/EunomiaUPM/ymir.git", rev = "6892f11d280ecd5da7d6a04e325a1c45e5444f91" }
-ymir-gaiax = { git = "https://github.com/EunomiaUPM/ymir.git", rev = "6892f11d280ecd5da7d6a04e325a1c45e5444f91" }
-ymir-http = { git = "https://github.com/EunomiaUPM/ymir.git", rev = "6892f11d280ecd5da7d6a04e325a1c45e5444f91" }
-ymir-data = { git = "https://github.com/EunomiaUPM/ymir.git", rev = "6892f11d280ecd5da7d6a04e325a1c45e5444f91", features = ["sea-orm", "wallet"] }
-ymir-vault = { git = "https://github.com/EunomiaUPM/ymir.git", rev = "6892f11d280ecd5da7d6a04e325a1c45e5444f91" }
-ymir-oauth = { git = "https://github.com/EunomiaUPM/ymir.git", rev = "6892f11d280ecd5da7d6a04e325a1c45e5444f91" }
-ymir-module-loader = { git = "https://github.com/EunomiaUPM/ymir.git", rev = "6892f11d280ecd5da7d6a04e325a1c45e5444f91", features = ["sea-orm"] }
-ymir-boot = { git = "https://github.com/EunomiaUPM/ymir.git", rev = "6892f11d280ecd5da7d6a04e325a1c45e5444f91", features = ["sea-orm"] }
-ymir-wallet-client = { git = "https://github.com/EunomiaUPM/ymir.git", rev = "6892f11d280ecd5da7d6a04e325a1c45e5444f91" }
+ymir-core = { git = "https://github.com/EunomiaUPM/ymir.git", rev = "98bd06d551604f3c933a364c12a3150b5946197b", features = ["axum", "loader"] }
+ymir-client = { git = "https://github.com/EunomiaUPM/ymir.git", rev = "98bd06d551604f3c933a364c12a3150b5946197b" }
+ymir-crypto = { git = "https://github.com/EunomiaUPM/ymir.git", rev = "98bd06d551604f3c933a364c12a3150b5946197b", features = ["client", "entities", "sea-orm"] }
+ymir-vc = { git = "https://github.com/EunomiaUPM/ymir.git", rev = "98bd06d551604f3c933a364c12a3150b5946197b", features = ["client", "entities", "sea-orm"] }
+ymir-oid4vc = { git = "https://github.com/EunomiaUPM/ymir.git", rev = "98bd06d551604f3c933a364c12a3150b5946197b" }
+ymir-gaiax = { git = "https://github.com/EunomiaUPM/ymir.git", rev = "98bd06d551604f3c933a364c12a3150b5946197b" }
+ymir-http = { git = "https://github.com/EunomiaUPM/ymir.git", rev = "98bd06d551604f3c933a364c12a3150b5946197b" }
+ymir-data = { git = "https://github.com/EunomiaUPM/ymir.git", rev = "98bd06d551604f3c933a364c12a3150b5946197b", features = ["sea-orm", "wallet"] }
+ymir-vault = { git = "https://github.com/EunomiaUPM/ymir.git", rev = "98bd06d551604f3c933a364c12a3150b5946197b" }
+ymir-oauth = { git = "https://github.com/EunomiaUPM/ymir.git", rev = "98bd06d551604f3c933a364c12a3150b5946197b" }
+ymir-module-loader = { git = "https://github.com/EunomiaUPM/ymir.git", rev = "98bd06d551604f3c933a364c12a3150b5946197b", features = ["sea-orm"] }
+ymir-boot = { git = "https://github.com/EunomiaUPM/ymir.git", rev = "98bd06d551604f3c933a364c12a3150b5946197b", features = ["sea-orm"] }
+ymir-wallet-client = { git = "https://github.com/EunomiaUPM/ymir.git", rev = "98bd06d551604f3c933a364c12a3150b5946197b" }

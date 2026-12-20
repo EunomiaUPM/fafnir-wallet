@@ -1,0 +1,6 @@
+# Only the manifests, the code and the config go into the build.
+*
+!Cargo.toml
+!Cargo.lock
+!src
+!config

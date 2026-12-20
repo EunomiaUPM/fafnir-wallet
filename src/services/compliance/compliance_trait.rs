@@ -26,7 +26,7 @@ use crate::selection::Selection;
 #[async_trait]
 pub trait ComplianceTrait: Send + Sync + 'static {
     /// Presents the selected credentials to the service of `request`; the credential it answers,
-    /// with its signature checked.
+    /// still to be checked.
     async fn request(
         &self,
         request: &ComplianceRequest,

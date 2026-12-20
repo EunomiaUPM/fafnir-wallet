@@ -46,7 +46,7 @@ WORKDIR /app
 COPY --from=backend-builder /bin/${APP_NAME} /usr/local/bin/
 RUN chmod +x /usr/local/bin/${APP_NAME}
 
-COPY static/config/fafnir-docker.yaml /app/static/config/fafnir-docker.yaml
+COPY config/fafnir.yaml /app/config/fafnir.yaml
 
 RUN mkdir -p /app/data /app/vault/secrets /app/vault/store && chown -R appuser:appuser /app
 
@@ -55,4 +55,4 @@ EXPOSE 7001
 ENV RUST_LOG=info
 
 ENTRYPOINT ["/usr/local/bin/fafnir-wallet"]
-CMD ["start", "--env-file", "static/config/fafnir-docker.yaml"]
+CMD ["start", "--env-file", "config/fafnir.yaml"]

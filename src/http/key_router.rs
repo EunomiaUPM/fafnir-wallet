@@ -65,14 +65,14 @@ impl KeyRouter {
         State(core): State<Arc<dyn KeyModule>>,
         Path(id): Path<String>,
     ) -> AppResult<Json<key::Model>> {
-        Ok(Json(core.get_by_id(id).await?))
+        Ok(Json(core.get_by_id(&id).await?))
     }
 
     async fn delete(
         State(core): State<Arc<dyn KeyModule>>,
         Path(id): Path<String>,
     ) -> AppResult<StatusCode> {
-        core.delete(id).await?;
+        core.delete(&id).await?;
         Ok(StatusCode::OK)
     }
 }

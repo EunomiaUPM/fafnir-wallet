@@ -42,7 +42,7 @@ pub struct CoreWalletConfig {
 impl Default for CoreWalletConfig {
     fn default() -> Self {
         let hosts = HostSetConfig {
-            http: HostConfig::local("7001"),
+            http: HostConfig::local(7001),
             grpc: None,
         };
         Self {

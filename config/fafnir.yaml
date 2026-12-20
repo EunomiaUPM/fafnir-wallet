@@ -1,0 +1,25 @@
+# The wallet in its container, ready to use. Every option, and how to change it without touching this
+# file, is in config/README.md of the repository.
+
+# The API is at http://<container>:7001/api/v1.
+address:
+  http:
+    port: 7001
+  version: 'v1'
+
+# DIDs, credentials and the names of the keys. `/app/data` has to be a volume.
+db:
+  engine: sqlite
+  path: '/app/data/fafnir.db'
+
+# The private keys. `/app/vault/store` has to be a volume.
+vault:
+  backend: file
+  dir: '/app/vault/store'
+  seed_dir: '/app/vault'
+
+# Agents that run on this machine, outside Docker, publish `127.0.0.1`. With every agent on a public
+# host it does nothing.
+host_aliases:
+  '127.0.0.1': 'host.docker.internal'
+  'localhost': 'host.docker.internal'

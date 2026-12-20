@@ -38,6 +38,10 @@ impl WalletKeys {
         self.vault.write(&Self::secret(id), key).await
     }
 
+    pub async fn delete(&self, id: &str) -> Outcome<()> {
+        self.vault.delete_value(Self::secret(id).as_str()).await
+    }
+
     pub async fn pem(&self, id: &str) -> Outcome<KeyPem> {
         self.vault.read(&Self::secret(id)).await
     }
