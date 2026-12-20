@@ -48,7 +48,7 @@ RUN chmod +x /usr/local/bin/${APP_NAME}
 
 COPY static/config/fafnir-docker.yaml /app/static/config/fafnir-docker.yaml
 
-RUN mkdir -p /app/data /app/vault/secrets && chown -R appuser:appuser /app
+RUN mkdir -p /app/data /app/vault/secrets /app/vault/store && chown -R appuser:appuser /app
 
 USER appuser
 EXPOSE 7001

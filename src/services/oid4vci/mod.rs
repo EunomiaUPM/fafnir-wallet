@@ -15,8 +15,10 @@
  * along with this program. If not, see <https://www.gnu.org/licenses/>.
  */
 
+//! OpenID4VCI 1.0, holder side: reads an offer and gets its credentials (pre-authorized code).
+
 mod oid4vci_trait;
-mod oidc4vci_1_0;
+mod service;
 
 pub use oid4vci_trait::Oid4vciTrait;
-pub use oidc4vci_1_0::Oid4vciService;
+pub use service::Oid4vciService;

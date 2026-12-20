@@ -15,11 +15,15 @@
  * along with this program. If not, see <https://www.gnu.org/licenses/>.
  */
 
-use super::RepoTrait;
-use sea_orm::DatabaseConnection;
 use std::sync::Arc;
-use ymir_data::repo::postgres::wallet::{DidPostgresRepo, KeyPostgresRepo, VcPostgresRepo};
+
+use sea_orm::DatabaseConnection;
+use ymir_crypto::entities::{did, key};
+use ymir_data::repo::sea_orm::SeaOrmRepo;
 use ymir_data::repo::traits::wallet::{DidRepoTrait, KeyRepoTrait, VcRepoTrait};
+use ymir_vc::entities::vc;
+
+use super::RepoTrait;
 
 pub struct WalletRepo {
     keys: Arc<dyn KeyRepoTrait>,
@@ -29,10 +33,11 @@ pub struct WalletRepo {
 
 impl WalletRepo {
     pub fn new(db: DatabaseConnection) -> Self {
-        let keys = Arc::new(KeyPostgresRepo::new(db.clone()));
-        let dids = Arc::new(DidPostgresRepo::new(db.clone()));
-        let vcs = Arc::new(VcPostgresRepo::new(db.clone()));
-        Self { keys, dids, vcs }
+        Self {
+            keys: Arc::new(SeaOrmRepo::<key::Entity>::new(db.clone())),
+            dids: Arc::new(SeaOrmRepo::<did::Entity>::new(db.clone())),
+            vcs: Arc::new(SeaOrmRepo::<vc::Entity>::new(db)),
+        }
     }
 }
 

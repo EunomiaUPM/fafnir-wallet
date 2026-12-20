@@ -16,94 +16,28 @@
  */
 
 use async_trait::async_trait;
-use axum::http::HeaderMap;
-use axum::http::header::{ACCEPT, CONTENT_TYPE};
-use chrono::{Duration, Utc};
-use tracing::info;
-use uuid::Uuid;
-use ymir_crypto::capabilities::{Signer, Verifier};
-use ymir_data::entities::wallet::vc;
-use ymir_core::errors::{BadFormat, Errors, Outcome};
-use ymir_vault::HasVault;
-use ymir_core::client::ClientTrait;
-use ymir_vault::VaultTrait;
-use ymir_core::types::http::HttpBody;
-use ymir_oid4vc::issuance::VcBody;
-use ymir_crypto::jwt::Jwt;
-use ymir_crypto::keys::{PrivateKey, SigningCtx};
-use ymir_crypto::PemHelper;
-use ymir_vc::VcPayload;
-use ymir_oid4vc::verification::{CredentialQuery, DcqlQuery, Requested};
-use ymir_vc::vps::VpJwtClaimsBuilder;
+use ymir_core::errors::Outcome;
 use ymir_gaiax::ComplianceRequest;
-use ymir_core::utils::{ParseHeaderExt, ResponseExt, protocol_client};
+use ymir_oid4vc::verification::{CredentialQuery, DcqlQuery};
+use ymir_vc::entities::vc;
 
-use crate::modules::{Oid4VcModule, VcManagerModule};
-use crate::services::oid4vp::presented_vcs;
-use crate::utils::{failed_with, normalize_host, refusal_text};
+use crate::modules::{Oid4vpModule, VcModule};
+use crate::services::HasCompliance;
 
-/// Gaia-X compliance by plain POST: one presentation with every credential, and the credential
-/// the service answers, stored (flow of the Loire compliance API and of Danube extensions).
 #[async_trait]
-pub trait ComplianceModule: Oid4VcModule + VcManagerModule + HasVault + Send + Sync + 'static {
-    /// Whether the wallet runs in Docker, where `localhost` is reached as `host.docker.internal`.
-    fn is_docker(&self) -> bool;
-
+pub trait ComplianceModule:
+    Oid4vpModule + VcModule + HasCompliance + Send + Sync + 'static
+{
+    /// Asks a Gaia-X compliance service for a credential over the newest usable one of each type,
+    /// and stores it.
     async fn request_compliance(&self, request: &ComplianceRequest) -> Outcome<vc::Model> {
+        let types = request.types.iter();
         let query = DcqlQuery {
-            credentials: request.types.iter().map(CredentialQuery::for_type).collect(),
+            credentials: types.map(CredentialQuery::for_type).collect(),
             credential_sets: None,
         };
-        let (selected, did, key_ref) = self.vp_select(&Requested::Dcql(query)).await?;
-        let vcs: Vec<vc::Model> = selected.into_iter().flat_map(|(_, vcs)| vcs).collect();
-        let (jwts, version) = presented_vcs(&vcs)?;
-
-        let key: PemHelper = self.vault().read(None, key_ref.internal()).await?;
-        let private_key = PrivateKey::from_safe_pem(key.pem(), key.kty(), key.crv())?;
-        let sig_ctx = SigningCtx::new(did.clone(), private_key, key_ref.fragment().to_string());
-        let now = Utc::now();
-        let claims = VpJwtClaimsBuilder::new(version)
-            .presentation(format!("urn:uuid:{}", Uuid::new_v4()), did.id(), jwts)
-            .unbound()
-            .iat(now)
-            .exp(now + Duration::seconds(300))
-            .build();
-        let vp = Signer::sign_enveloped(&sig_ctx, &claims)?;
-
-        let vcid = request
-            .vcid
-            .clone()
-            .unwrap_or_else(|| format!("urn:uuid:{}", Uuid::new_v4()));
-        let target = normalize_host(&request.url, self.is_docker());
-        let mut url = url::Url::parse(&target).map_err(|e| {
-            Errors::format(BadFormat::Received, "Invalid compliance service URL").with_source(e)
-        })?;
-        url.query_pairs_mut().append_pair("vcid", &vcid);
-        let url = url.to_string();
-        info!("Requesting Gaia-X compliance at {url}");
-
-        let mut headers = HeaderMap::new();
-        headers.insert(CONTENT_TYPE, "application/vp+jwt".parse_header()?);
-        headers.insert(ACCEPT, "application/vc+jwt".parse_header()?);
-        // The service resolves DIDs and chains and checks shapes first: Loire takes ~20 s.
-        let res = protocol_client()
-            .post(&url, Some(headers), HttpBody::Raw(vp.as_str().to_string()))
-            .await
-            .map_err(|e| failed_with(e, "Compliance refused"))?;
-        let status = res.status();
-        let body = res.parse_text().await?;
-        if !status.is_success() {
-            return Err(Errors::forbidden(
-                format!("Compliance refused: {}", refusal_text(&body).unwrap_or_else(|| format!("the service answered {status}"))),
-            ));
-        }
-
-        let issued = Jwt::<VcPayload>::parse(body.trim())?;
-        Verifier::verify_enveloped(issued, None).await?;
-        self.store(vc::Plan {
-            vc_body: VcBody::Jwt(body.trim().to_string()),
-        })
-        .await
+        let selection = self.vp_select(&query, None).await?;
+        let plan = self.compliance().request(request, &selection).await?;
+        self.store(plan).await
     }
 }
-

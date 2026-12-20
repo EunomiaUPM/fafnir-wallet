@@ -1,18 +1,25 @@
-http_host: &http_host
-  protocol: 'http'
-  url: '127.0.0.1'
-  port: null
-  internal_port: '7001'
+# Where the wallet's API is served: /api/<version>.
+address:
+  http:
+    protocol: 'http'
+    host: '127.0.0.1'
+    port: '7001'
+  version: 'v1'
 
-hosts:
-  http: *http_host
-  grpc: null
-  graphql: null
+# The user and password are in the vault (seeded from `secrets/db.json`).
+db:
+  engine: postgres
+  host: 'host.docker.internal'
+  port: 5432
+  name: 'postgres'
 
-db_config:
-  db_type: Postgres
-  url: 'host.docker.internal'
-  port: '5432'
+# `dir` keeps the wallet's keys: `setup` and `start` must share it, in a volume.
+vault:
+  backend: file
+  dir: '/app/vault/store'
+  seed_dir: '/app/vault'
 
-is_docker: true
-is_vault_real: false
+# For agents running outside Docker, on the same machine; nothing to set with public hosts.
+host_aliases:
+  '127.0.0.1': 'host.docker.internal'
+  'localhost': 'host.docker.internal'

@@ -16,12 +16,12 @@
  */
 
 use async_trait::async_trait;
-use ymir_data::entities::wallet::vc;
 use ymir_core::errors::Outcome;
-use ymir_oid4vc::issuance::VcCredOffer;
+use ymir_oid4vc::issuance::CredentialOffer;
+use ymir_vc::entities::vc;
 
 #[async_trait]
 pub trait Oid4vciTrait: Send + Sync + 'static {
-    async fn resolve_offer(&self, uri: &str) -> Outcome<VcCredOffer>;
-    async fn accept_offer(&self, offer: &VcCredOffer) -> Outcome<Vec<vc::Plan>>;
+    async fn resolve_offer(&self, uri: &str) -> Outcome<CredentialOffer>;
+    async fn accept_offer(&self, offer: &CredentialOffer) -> Outcome<Vec<vc::Plan>>;
 }

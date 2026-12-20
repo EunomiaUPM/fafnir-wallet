@@ -15,16 +15,18 @@
  * along with this program. If not, see <https://www.gnu.org/licenses/>.
  */
 
-mod compliance;
-mod core_router;
-mod did;
-mod key;
-mod oid4vc;
-mod vcs;
+mod compliance_router;
+mod did_router;
+mod key_router;
+mod oid4vci_router;
+mod oid4vp_router;
+mod vc_router;
+mod wallet_router;
 
-pub use compliance::ComplianceRouter;
-pub use core_router::WalletRouter;
-pub use did::DidRouter;
-pub use key::KeyRouter;
-pub use oid4vc::Oid4vcRouter;
-pub use vcs::VcsRouter;
+pub use compliance_router::ComplianceRouter;
+pub use did_router::DidRouter;
+pub use key_router::KeyRouter;
+pub use oid4vci_router::Oid4vciRouter;
+pub use oid4vp_router::Oid4vpRouter;
+pub use vc_router::VcRouter;
+pub use wallet_router::WalletRouter;

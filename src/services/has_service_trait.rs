@@ -15,22 +15,38 @@
  * along with this program. If not, see <https://www.gnu.org/licenses/>.
  */
 
+use std::sync::Arc;
+
+use ymir_core::types::Live;
+use ymir_crypto::dids::Identity;
+
+use super::WalletKeys;
 use super::repo::RepoTrait;
+use crate::services::compliance::ComplianceTrait;
 use crate::services::oid4vci::Oid4vciTrait;
 use crate::services::oid4vp::Oid4vpTrait;
-use std::sync::Arc;
-use ymir_core::errors::Outcome;
 
 pub trait HasRepo {
     fn repo(&self) -> Arc<dyn RepoTrait>;
 }
 
-pub trait HasOid4Vci {
+pub trait HasKeys {
+    fn keys(&self) -> &WalletKeys;
+}
+
+pub trait HasOid4vci {
     fn oid4vci(&self) -> Arc<dyn Oid4vciTrait>;
 }
 
-pub trait HasOid4Vp {
-    /// The OpenID4VP version that handles `uri`.
-    fn oid4vp(&self, uri: &str) -> Outcome<Arc<dyn Oid4vpTrait>>;
+pub trait HasOid4vp {
+    fn oid4vp(&self) -> Arc<dyn Oid4vpTrait>;
 }
 
+pub trait HasCompliance {
+    fn compliance(&self) -> Arc<dyn ComplianceTrait>;
+}
+
+/// The default DID with its document and key; none while the wallet has no DID.
+pub trait HasIdentity {
+    fn identity(&self) -> Live<Option<Identity>>;
+}

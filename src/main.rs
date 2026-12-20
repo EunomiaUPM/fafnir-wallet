@@ -15,43 +15,11 @@
  * along with this program. If not, see <https://www.gnu.org/licenses/>.
  */
 
-use fafnir_wallet::setup::cmd::WalletCommands;
-use tracing::info;
-use tracing_subscriber::EnvFilter;
-use tracing_subscriber::filter::LevelFilter;
-use ymir_core::errors::{Errors, Outcome};
-
-const INFO: &str = r"
-----------
-______ ___  ______ _   _ ___________
-|  ___/ _ \ |  ___| \ | |_   _| ___ \
-| |_ / /_\ \| |_  |  \| | | | | |_/ /
-|  _||  _  ||  _| | . ` | | | |    /
-| |  | | | || |   | |\  |_| |_| |\ \
-\_|  \_| |_/\_|   \_| \_/\___/\_| \_|
-
-Starting Fafnir Wallet
-UPM Dataspace multistack wallet
-Show some love on https://github.com/EunomiaUPM/fafnir-wallet
-
-----------
-
-";
+use fafnir_wallet::setup::WalletBoot;
+use ymir_boot::AgentCli;
+use ymir_core::errors::Outcome;
 
 #[tokio::main]
 async fn main() -> Outcome<()> {
-    let filter = EnvFilter::builder()
-        .with_default_directive(LevelFilter::INFO.into())
-        .parse("debug,sqlx::query=off")
-        .map_err(|e| {
-            let error = Errors::crazy("Unexpected error on main").with_source(e);
-            error.log();
-            error
-        })?;
-    tracing_subscriber::fmt().with_env_filter(filter).init();
-    info!("{}", INFO);
-    WalletCommands::init_command_line().await.map_err(|e| {
-        e.log();
-        e
-    })
+    AgentCli::<WalletBoot>::run("fafnir-wallet", "Fafnir Wallet").await
 }

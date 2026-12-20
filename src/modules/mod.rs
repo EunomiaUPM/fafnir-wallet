@@ -16,15 +16,15 @@
  */
 
 mod compliance;
-mod core;
-mod did_manager;
-mod key_manager;
-mod oid4vc;
-mod vc_manager;
+mod did;
+mod key;
+mod oid4vci;
+mod oid4vp;
+mod vc;
 
 pub use compliance::ComplianceModule;
-pub use core::CoreTrait;
-pub use did_manager::DidManagerModule;
-pub use key_manager::KeyManagerModule;
-pub use oid4vc::Oid4VcModule;
-pub use vc_manager::VcManagerModule;
+pub use did::DidModule;
+pub use key::KeyModule;
+pub use oid4vci::Oid4vciModule;
+pub use oid4vp::Oid4vpModule;
+pub use vc::VcModule;

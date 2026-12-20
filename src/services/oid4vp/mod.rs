@@ -15,13 +15,12 @@
  * along with this program. If not, see <https://www.gnu.org/licenses/>.
  */
 
-//! OpenID4VP on the wallet's side: one service per version, all behind [`Oid4vpTrait`].
+//! OpenID4VP 1.0, holder side: reads the request (by reference,
+//! a Request Object signed with the verifier's DID, or by value), answers each DCQL credential
+//! query with a presentation, and posts the `vp_token` object (`direct_post`).
 
-pub mod oid4vp_1_0;
-pub mod oid4vp_draft20;
 mod oid4vp_trait;
-mod presented;
-pub(crate) mod selection;
+mod service;
 
 pub use oid4vp_trait::Oid4vpTrait;
-pub(crate) use presented::presented_vcs;
+pub use service::Oid4vpService;

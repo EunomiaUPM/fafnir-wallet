@@ -16,39 +16,29 @@
  */
 
 use async_trait::async_trait;
-use ymir_data::entities::wallet::vc;
 use ymir_core::errors::Outcome;
-use ymir_crypto::dids::Did;
-use ymir_wallet_client::types::KeyRef;
+use ymir_oid4vc::verification::{AuthorizationRequest, ResolvedRequest};
 
-use ymir_oid4vc::verification::PresentationRequest;
+use crate::selection::Selection;
 
-/// One OpenID4VP version on the wallet's side; the wallet picks the one that [`handles`] a URI.
-///
-/// [`handles`]: Oid4vpTrait::handles
+/// OpenID4VP on the wallet's side.
 #[async_trait]
 pub trait Oid4vpTrait: Send + Sync + 'static {
-    /// Whether `uri` is a request of this version.
-    fn handles(&self, uri: &str) -> bool;
-
     /// Reads the request of an `openid4vp://` URI.
-    async fn resolve_request(&self, uri: &str) -> Outcome<PresentationRequest>;
+    async fn resolve_request(&self, uri: &str) -> Outcome<ResolvedRequest>;
 
-    /// Presents the credentials chosen for each requested item (input descriptor or credential
-    /// query, by id), signed with `holder_key`. Returns where the verifier sends the user next.
+    /// Presents the selected credentials, signed by their holder. Returns where the verifier sends the user next.
     async fn present(
         &self,
-        request: &PresentationRequest,
-        selected_vcs: &[(String, Vec<vc::Model>)],
-        holder_did: &Did,
-        holder_key: &KeyRef,
+        request: &AuthorizationRequest,
+        selection: &Selection,
     ) -> Outcome<Option<String>>;
 
     /// Tells the verifier this wallet will not present (`error`, e.g. `access_denied`), so it
     /// closes the request instead of waiting.
     async fn refuse(
         &self,
-        request: &PresentationRequest,
+        request: &AuthorizationRequest,
         error: &str,
         description: &str,
     ) -> Outcome<()>;
