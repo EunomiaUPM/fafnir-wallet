@@ -1009,7 +1009,9 @@ version = "0.6.0"
 dependencies = [
  "async-trait",
  "axum",
+ "base64",
  "chrono",
+ "reqwest 0.13.3",
  "sea-orm",
  "sea-orm-migration",
  "serde",
@@ -5270,6 +5272,7 @@ dependencies = [
  "ymir-client",
  "ymir-core",
  "ymir-crypto",
+ "ymir-gaiax",
  "ymir-oid4vc",
  "ymir-vault",
  "ymir-vc",

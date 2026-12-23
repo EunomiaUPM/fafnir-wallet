@@ -85,10 +85,19 @@ Also `/health`, `/liveness` and `/readiness`, at the root and under `/api/v1`.
 
 The stored models, the protocol messages and the HTTP client come from [ymir](https://github.com/EunomiaUPM/ymir).
 
+## Tests
+
+```bash
+cargo test
+```
+
+They start the binary itself, each test with its own SQLite, against an issuer and a verifier of their own, in
+[tests/e2e](tests/e2e). On Postgres, `E2E_POSTGRES=postgres://user:password@host:port`: each test makes its database
+there, so not on one that you use.
+
 ## Limits
 
 - Only JWT credentials (`jwt_vc_json`), and only the pre-authorized code grant, without `tx_code`.
-- No automated tests of its own yet.
 
 ## License
 

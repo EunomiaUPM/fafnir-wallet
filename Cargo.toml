@@ -36,3 +36,9 @@ ymir-oauth = { git = "https://github.com/EunomiaUPM/ymir.git", rev = "98bd06d551
 ymir-module-loader = { git = "https://github.com/EunomiaUPM/ymir.git", rev = "98bd06d551604f3c933a364c12a3150b5946197b", features = ["sea-orm"] }
 ymir-boot = { git = "https://github.com/EunomiaUPM/ymir.git", rev = "98bd06d551604f3c933a364c12a3150b5946197b", features = ["sea-orm"] }
 ymir-wallet-client = { git = "https://github.com/EunomiaUPM/ymir.git", rev = "98bd06d551604f3c933a364c12a3150b5946197b" }
+
+# The end-to-end tests: ymir's client of the wallet, and what an issuer and a verifier need.
+[dev-dependencies]
+base64 = "0.22"
+reqwest = { version = "0.13.3", default-features = false }
+ymir-wallet-client = { git = "https://github.com/EunomiaUPM/ymir.git", rev = "98bd06d551604f3c933a364c12a3150b5946197b", features = ["gaiax"] }
